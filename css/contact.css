@@ -32,3 +32,9 @@
 .send { color: #0c1a0f; }
 .contact-info, .contact-form { padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 22px; background: var(--box); }
 .contact-info, .contact-form { padding: 1.25rem; }
+.send:disabled {opacity:.6;cursor:wait}
+.form-status {margin-top:.9rem;padding:.7rem 1rem;border:1px solid var(--line);border-radius:12px;font-size:.9rem;font-weight:600}
+.form-status:empty {display:none}
+.form-status.ok {border-color:var(--accent);color:var(--accent)}
+.form-status.error {border-color:#ff7a6b;color:#ff7a6b}
+html[data-theme="light"] .form-status.error {border-color:#a02a1c;color:#a02a1c}
