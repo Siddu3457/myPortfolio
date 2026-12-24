@@ -24,7 +24,8 @@ contactForm.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         access_key: WEB3FORMS_KEY,
-        subject: "Portfolio message from " + name,
+        from_name: "Sid's Portfolio",
+        subject: "New message from " + name,
         name: name,
         email: document.getElementById("c-email").value,
         message: document.getElementById("c-message").value,
