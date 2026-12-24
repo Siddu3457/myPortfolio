@@ -1,0 +1,32 @@
+/* ---------- Animations and hover effects ---------- */
+
+@keyframes drift { to { transform: translate(60px, -40px) scale(1.15); } }
+@keyframes pulse { 50% { opacity: 0.25; } }
+@keyframes floaty { 50% { transform: translateY(-10px); } }
+@keyframes up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes rise { to { transform: translateY(0); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { to { transform: scale(1); } }
+@keyframes photoIn { to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes float { 50% { transform: scale(1) translateY(-12px); } }
+@keyframes ring { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.7); opacity: 0; } }
+.enter-wait{opacity:0}
+.entering{animation:enter .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes enter{from{opacity:0;translate:0 42px}to{opacity:1;translate:0 0}}
+@media (hover:hover){
+  :is(.about-text,.facts>div,.edu-row,.project,.event,.cert,.stat-card,.contact-info,.contact-form,.skill-group,.story .box){transition:translate .25s,border-color .25s,box-shadow .25s}
+  :is(.about-text,.facts>div,.edu-row,.project,.event,.cert,.stat-card,.contact-info,.contact-form,.skill-group,.story .box):hover{translate:0 -5px;border-color:var(--accent);box-shadow:0 14px 34px rgba(0,0,0,.22)}
+  :is(.tags li,.lc-legend li,.filter,.skill,.icon-btn,.project-links a,.skill-used a,.talk,.btn,.hero-links a,.pill){transition:translate .2s,scale .2s,background .2s,border-color .2s,color .2s,box-shadow .2s}
+  :is(.tags li,.lc-legend li,.filter,.skill,.icon-btn,.project-links a,.skill-used a,.talk,.btn,.hero-links a,.pill):hover{translate:0 -3px;border-color:var(--accent);box-shadow:0 6px 16px rgba(0,0,0,.18)}
+  .navbar nav a{position:relative}
+  .navbar nav a::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--accent);scale:0 1;transition:scale .25s}
+  .navbar nav a:hover::after{scale:1 1}
+  .navbar nav a:hover,.footer a:hover{color:var(--accent)}
+  .logo{transition:scale .2s}.logo:hover{scale:1.08}
+  .photo-frame{transition:translate .3s,rotate .3s}.photo-frame:hover{translate:0 -8px;rotate:1.5deg}
+  .heatmap i:not(.pad){transition:scale .15s}.heatmap i:not(.pad):hover{scale:1.6}
+  :is(.section-head h2,.stat-card h3){transition:translate .25s}
+  .section-head h2:hover{translate:8px 0}
+  .lc-ring{transition:scale .3s}.lc-ring:hover{scale:1.07}
+  .repo-list li{transition:translate .2s}.repo-list li:hover{translate:8px 0}
+}
