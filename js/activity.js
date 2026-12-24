@@ -98,6 +98,37 @@ async function loadGithub() {
   }
 }
 
+// Hovering the contributions box shows what they were. GitHub's public search
+// counts these without a token. It is asked on the first hover only.
+let breakdownAsked = false;
+function loadBreakdown() {
+  if (breakdownAsked) return;
+  breakdownAsked = true;
+  const now = new Date();
+  // same start date as the graph: the 1st of the month, 11 months ago
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1)).toISOString().slice(0, 10);
+  const search = "https://api.github.com/search/";
+  const counts = {
+    commits: "commits?q=author:" + GITHUB_USER + "+committer-date:>=" + since,
+    prs: "issues?q=author:" + GITHUB_USER + "+type:pr+created:>=" + since,
+    issues: "issues?q=author:" + GITHUB_USER + "+type:issue+created:>=" + since,
+    reviews: "issues?q=reviewed-by:" + GITHUB_USER + "+-author:" + GITHUB_USER + "+type:pr+created:>=" + since,
+  };
+  const show = (name, value) => { document.getElementById("gh-" + name).textContent = value; };
+  const failed = () => { breakdownAsked = false; }; // try again on the next hover
+
+  Object.keys(counts).forEach((name) => {
+    cachedJson(search + counts[name] + "&per_page=1", (d) => typeof d.total_count === "number")
+      .then((d) => show(name, d.total_count))
+      .catch(failed);
+  });
+  cachedJson("https://api.github.com/users/" + GITHUB_USER + "/repos?per_page=100", Array.isArray)
+    .then((repos) => show("newrepos", repos.filter((r) => !r.fork && r.created_at >= since).length))
+    .catch(failed);
+}
+document.getElementById("gh-summary").addEventListener("mouseenter", loadBreakdown);
+document.getElementById("gh-summary").addEventListener("focus", loadBreakdown);
+
 // The free LeetCode service limits how often you can ask it, so keep the last
 // good answer in the browser. It is reused for an hour, and also shown if the
 // service fails later.

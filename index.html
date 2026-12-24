@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/sections.css?v=4" />
   <link rel="stylesheet" href="css/projects.css" />
   <link rel="stylesheet" href="css/skills.css" />
-  <link rel="stylesheet" href="css/activity.css?v=5" />
+  <link rel="stylesheet" href="css/activity.css?v=6" />
   <link rel="stylesheet" href="css/contact.css" />
   <link rel="stylesheet" href="css/story.css" />
   <link rel="stylesheet" href="css/search.css" />
@@ -378,7 +378,19 @@
             </li>
           </ul>
           <div class="tracker">
-            <div class="tracker-head"><b id="gh-total">--</b><span>contributions in the last 12 months</span></div>
+            <div class="gh-summary" id="gh-summary" tabindex="0" aria-describedby="gh-break">
+              <b id="gh-total">--</b><span>contributions in the last 12 months</span>
+              <div class="gh-break" id="gh-break" role="tooltip">
+                <ul>
+                <li>Commits <b id="gh-commits">--</b></li>
+                <li>Pull requests <b id="gh-prs">--</b></li>
+                <li>Issues <b id="gh-issues">--</b></li>
+                <li>Pull requests reviewed <b id="gh-reviews">--</b></li>
+                <li>Repositories created <b id="gh-newrepos">--</b></li>
+                </ul>
+                <p>Public activity only, so it may not add up to the total.</p>
+              </div>
+            </div>
             <div class="heatmap-scroll"><div class="heatmap" id="gh-map"></div></div>
             <div class="tracker-foot"><span id="gh-note"></span><span class="legend">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>
           </div>
@@ -426,7 +438,7 @@
   <script src="js/hero.js"></script>
   <script src="js/projects.js"></script>
   <script src="js/skills.js"></script>
-  <script src="js/activity.js?v=5"></script>
+  <script src="js/activity.js?v=6"></script>
   <script src="js/contact.js"></script>
   <script src="js/theme.js"></script>
   <script src="js/events.js"></script>

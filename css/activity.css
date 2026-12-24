@@ -76,3 +76,15 @@
 .repo-list li[data-lang="CSS"] small::before {background:#8a5cc2}
 .repo-list li[data-lang="Python"] small::before {background:#3572a5}
 @media (max-width: 760px) { .repo-list {grid-template-columns:minmax(0,1fr)} }
+
+/* ---------- Contributions box and its hover details ---------- */
+.gh-summary {position:relative;justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:.6rem;padding:.7rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:var(--box);cursor:help}
+.gh-summary:hover, .gh-summary:focus {border-color:var(--accent);outline:none}
+.gh-summary > b {font-family:var(--font-display);font-weight:300;font-size:1.6rem;color:var(--accent)}
+.gh-summary > span {color:var(--dim);font-size:.8rem}
+.gh-break {position:absolute;top:calc(100% + .5rem);left:0;z-index:30;width:17rem;max-width:80vw;padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:var(--ring);box-shadow:0 14px 34px rgba(0,0,0,.3);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.gh-summary:hover .gh-break, .gh-summary:focus .gh-break {opacity:1;visibility:visible}
+.gh-break ul {list-style:none;display:grid;gap:.4rem}
+.gh-break li {display:flex;justify-content:space-between;gap:1rem;font-size:.85rem}
+.gh-break li b {color:var(--accent)}
+.gh-break p {margin-top:.6rem;color:var(--dim);font-size:.72rem}
