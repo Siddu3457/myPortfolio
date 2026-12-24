@@ -38,7 +38,8 @@
 .tracker-head b {font-family:var(--font-display);font-weight:300;font-size:1.6rem;color:var(--accent)}
 .tracker-head span, .tracker-foot {color:var(--dim);font-size:.8rem}
 .tracker-foot {display:flex;justify-content:space-between;align-items:center;gap:1rem}
-.heatmap-scroll {overflow-x:auto;padding:8px;margin:-8px;scrollbar-width:thin;scrollbar-color:rgba(var(--tint),.25) transparent}
+.heatmap-scroll {overflow-x:auto;overflow-y:hidden;padding:8px;margin:-8px;scrollbar-width:none}
+.heatmap-scroll::-webkit-scrollbar {display:none}
 .heatmap {display:flex;align-items:flex-start;gap:10px;min-width:520px}
 .month {flex:1 1 0;min-width:0}
 .month span {display:block;margin-bottom:.35rem;font-size:.72rem;color:var(--dim)}

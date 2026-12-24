@@ -6,7 +6,7 @@ const LEETCODE_USER = "_Sid_345";
 // ---------- Activity heatmap (last 12 months, one block per month) ----------
 // counts: { "YYYY-MM-DD": number }. Each month is its own block, with its
 // short name on top and a small gap before the next month.
-function drawHeatmap(el, counts) {
+function drawHeatmap(el, counts, word = "submission") {
   const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const now = new Date();
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -49,7 +49,8 @@ function drawHeatmap(el, counts) {
     const cell = document.createElement("i");
     const level = day.count > 0 ? Math.min(4, Math.ceil((day.count / max) * 4)) : 0;
     cell.className = "l" + level;
-    cell.title = day.count + " on " + day.key;
+    cell.title = day.count + " " + word + (day.count === 1 ? "" : "s") + " on " +
+      day.key.slice(8).replace(/^0/, "") + " " + names[day.month] + " " + day.key.slice(0, 4);
     grid.appendChild(cell);
     cells++;
     blocks[blocks.length - 1].weeks = Math.ceil(cells / 7);
@@ -189,7 +190,7 @@ async function loadGithubGraph() {
     ).json();
     const counts = {};
     data.contributions.forEach((c) => { counts[c.date] = c.count; });
-    const total = drawHeatmap(document.getElementById("gh-map"), counts);
+    const total = drawHeatmap(document.getElementById("gh-map"), counts, "contribution");
     document.getElementById("gh-total").textContent = total;
   } catch (error) {
     note.textContent = "Commit graph is unavailable right now.";
@@ -197,7 +198,7 @@ async function loadGithubGraph() {
 }
 
 // Show both graphs (empty) straight away, then fill them when the data arrives.
-drawHeatmap(document.getElementById("gh-map"), {});
+drawHeatmap(document.getElementById("gh-map"), {}, "contribution");
 drawHeatmap(document.getElementById("lc-map"), {});
 
 loadGithub();

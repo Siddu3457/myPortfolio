@@ -24,7 +24,7 @@
   .navbar nav a:hover,.footer a:hover{color:var(--accent)}
   .logo{transition:scale .2s}.logo:hover{scale:1.08}
   .photo-frame{transition:translate .3s,rotate .3s}.photo-frame:hover{translate:0 -8px;rotate:1.5deg}
-  .heatmap i:not(.pad){transition:scale .15s}.heatmap i:not(.pad):hover{scale:1.35}
+  .heatmap i:not(.pad){transition:scale .15s}.heatmap i:not(.pad):hover{scale:1.35;outline:2px solid var(--text);outline-offset:-2px}
   :is(.section-head h2,.stat-card h3){transition:translate .25s}
   .section-head h2:hover{translate:8px 0}
   .lc-ring{transition:scale .3s}.lc-ring:hover{scale:1.07}
