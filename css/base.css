@@ -1,0 +1,85 @@
+/* ---------- Base: colours, fonts, navbar, buttons of the bar, footer ---------- */
+
+:root {
+  --bg: #07110b;
+  --text: #eef3ea;
+  --dim: #7f967f;
+  --line: rgba(var(--tint),0.1);
+  --accent: #c6f56b;
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --pad: clamp(1.25rem, 5vw, 4.5rem);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+a { color: inherit; text-decoration: none; }
+.navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; padding: 1.25rem var(--pad);
+  background: linear-gradient(var(--bg) 55%, transparent);
+}
+.logo { font-family: var(--font-display); font-size: 1.7rem; letter-spacing: 0.02em; }
+.logo span { color: var(--accent); }
+.navbar nav { display: flex; gap: clamp(1rem, 3.5vw, 3rem); font-size: 0.8rem; font-weight: 700; }
+.navbar nav a { transition: color 0.2s; }
+.navbar nav a:hover { color: var(--dim); }
+.talk { display: flex; border: 1px solid var(--line); font-size: 0.7rem; font-weight: 700; }
+.talk i { color: var(--bg); display: grid; place-items: center; width: 2.2rem; background: var(--accent); font-style: normal; transition: width 0.25s; }
+.talk b { padding: 0.65rem 1rem; }
+.talk:hover i { width: 2.8rem; }
+.section { padding: 7rem var(--pad) 4rem; border-top: 1px solid var(--line); }
+.section-head h2 {
+  margin-top: 0.75rem;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(2.5rem, 7vw, 5.5rem); line-height: 1;
+}
+.footer {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  padding: 2rem var(--pad); border-top: 1px solid var(--line);
+  color: var(--dim); font-size: 0.8rem;
+}
+.footer a { font-weight: 700; color: var(--text); }
+.footer a:hover { color: var(--dim); }
+.navbar { background: rgba(7, 17, 11, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.logo { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; letter-spacing: -0.02em; }
+.navbar nav { font-weight: 500; font-size: 0.9rem; }
+.talk { border: none; border-radius: 999px; overflow: hidden; background: var(--accent); color: #0c1a0f; font-size: 0.85rem; }
+.talk i { display: none; }
+.talk b { padding: 0.6rem 1.2rem; font-weight: 500; }
+.talk:hover { background: #d8ff8f; }
+.section { border-top: 1px solid var(--line); }
+.role { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--accent); }
+.role i { border-radius: 50%; }
+.section-head h2 {
+  font-family: var(--font-display); font-weight: 300;
+  font-size: clamp(2rem, 4.8vw, 3.8rem); line-height: 1.1; letter-spacing: -0.03em;
+}
+.footer { background: rgba(0, 0, 0, 0.25); }
+:root { --box: rgba(var(--tint),0.05); --box-hover: rgba(var(--tint),0.09); }
+.section {
+  margin: 1.5rem var(--pad);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  border: 1px solid var(--line); border-radius: 28px;
+  background: var(--box);
+  scroll-margin-top: 5.5rem;
+}
+.footer { margin: 1.5rem var(--pad) 2rem; border: 1px solid var(--line); border-radius: 20px; background: var(--box); }
+.section { padding: clamp(1.25rem, 3vw, 2.4rem); margin: 1.25rem var(--pad); }
+.section-head h2 { font-size: clamp(1.7rem, 3.4vw, 2.6rem); }
+:root {--tint:255,255,255;--soft:#cfdacb;--ring:#1f2823}
+.nav-tools {display:flex;align-items:center;gap:.6rem}
+.icon-btn {width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--line);background:rgba(var(--tint),.06);color:var(--text);display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover {border-color:var(--accent);color:var(--accent)}
+.icon-btn svg {width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn .sun {display:none}
+@media (max-width:560px) {
+  .nav-tools .talk {display:none}
+}
