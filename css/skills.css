@@ -1,0 +1,40 @@
+/* ---------- Skills ---------- */
+
+.skills-hint { margin-top: 1.5rem; color: var(--dim); }
+.skill-groups { margin-top: 2rem; display: grid; gap: 2rem; border-top: 1px solid var(--line); padding-top: 2rem; }
+.skill-group { display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: 1rem; align-items: center; }
+.skill-group h3 { color: var(--dim); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.skill {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--line); padding: 0.55rem 1.1rem;
+  font-family: var(--font-body); font-size: 0.9rem; font-weight: 600;
+  cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+}
+.skill:hover { border-color: var(--dim); color: var(--dim); transform: translateY(-2px); }
+.skill.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.skill-used { margin-top: 2rem; min-height: 1.6em; font-weight: 600; }
+.skill-used span { color: var(--accent); }
+@media (max-width: 820px) {
+  .skill-group { grid-template-columns: 1fr; gap: 0.6rem; }
+}
+.skill { border-radius: 999px; }
+.skill { background: rgba(var(--tint),0.05); }
+.skill-groups { border-top: none; padding-top: 0; gap: 1rem; margin-top: 1.5rem; }
+.skill-group { padding: 1.25rem 1.5rem; border: 1px solid var(--line); border-radius: 20px; background: var(--box); }
+.skills-hint { display: inline-block; margin-top: 1.25rem; padding: 0.4rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--box); }
+.skill-used { padding: 1rem 1.5rem; border: 1px solid var(--line); border-radius: 20px; background: var(--box); }
+.skill-used:empty { display: none; }
+.skill-group, .skill-used { padding: 1rem 1.25rem; }
+.skill-groups {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1.75rem}
+.skill-group {display:flex;flex-direction:column;align-items:stretch;gap:1rem;padding:1.5rem;transition:border-color .25s,transform .25s}
+.skill-group:hover {border-color:var(--accent);transform:translateY(-3px)}
+.skill-group h3 {font-family:var(--font-display);font-weight:400;font-size:1.15rem;letter-spacing:0;color:var(--text)}
+.skill {border-radius:999px}
+.skill-used, .skill-group .skill-used {display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:auto 0 0;padding:1rem 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;min-height:0}
+.skill-used p {flex-basis:100%;color:var(--dim);font-size:.85rem}
+.skill-used a {padding:.35rem .9rem;border-radius:999px;border:1px solid var(--line);font-size:.85rem;font-weight:700;color:var(--accent)}
+.skill-used a:hover {border-color:var(--accent);background:rgba(var(--tint),.08)}
+@media (max-width:760px) {
+  .skill-groups {grid-template-columns:1fr}
+}
