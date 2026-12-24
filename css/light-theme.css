@@ -22,7 +22,7 @@ html[data-theme="light"] .heatmap i:not([class^="l"]), html[data-theme="light"] 
 html[data-theme="light"] body {background:#cddcc0}
 html[data-theme="light"] :is(.section,.hero-copy,.footer,.story .box) {background:#e6eedd}
 html[data-theme="light"] .navbar {background:rgba(226,236,216,.95)}
-html[data-theme="light"] :is(.about-text,.facts>div,.edu-row,.project,.skill-group,.event,.cert,.stat-card,.contact-info,.contact-form,.story-cards .box,.story-flow .box:not(:last-child),.story-stats .box) {background:#d5e3c9}
+html[data-theme="light"] :is(.about-text,.facts>div,.edu-row,.project,.skill-group,.event,.cert,.stat-card,.contact-info,.contact-form,.repo-list li,.story-cards .box,.story-flow .box:not(:last-child),.story-stats .box) {background:#d5e3c9}
 html[data-theme="light"] :is(.skill:not(.active),.filter:not(.active),.tags li,.project-links a:not(:first-child):not(:hover),.skill-used a,.lc-legend li,.icon-btn) {background:#eef4e8}
 html[data-theme="light"] .skill-used {background:none}
 html[data-theme="light"] .icon-btn .sun {display:block}

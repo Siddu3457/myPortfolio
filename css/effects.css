@@ -28,5 +28,5 @@
   :is(.section-head h2,.stat-card h3){transition:translate .25s}
   .section-head h2:hover{translate:8px 0}
   .lc-ring{transition:scale .3s}.lc-ring:hover{scale:1.07}
-  .repo-list li{transition:translate .2s}.repo-list li:hover{translate:8px 0}
+  .repo-list li{transition:translate .2s,border-color .2s}.repo-list li:hover{translate:0 -4px;border-color:var(--accent)}
 }

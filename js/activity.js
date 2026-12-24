@@ -63,31 +63,38 @@ function drawHeatmap(el, counts, word = "submission") {
 }
 
 // GitHub: the public API needs no key (limit: 60 requests per hour per visitor).
+// index.html already holds the three repo cards, so they stay if GitHub is busy.
+const REPO_TEXT = {
+  "myPortfolio": "This website: my personal portfolio with projects, skills and code activity.",
+  "BriefReady": "Turns a client's project request into an evidence-backed brief.",
+  "Weapon-Verse-Project": "Learning app for exploring firearms by category, with specs and favorites.",
+};
+
 async function loadGithub() {
   try {
-    const user = await (await fetch("https://api.github.com/users/" + GITHUB_USER)).json();
-    document.getElementById("gh-repos").textContent = user.public_repos;
-    document.getElementById("gh-followers").textContent = user.followers;
-
-    const repos = await (
-      await fetch("https://api.github.com/users/" + GITHUB_USER + "/repos?sort=updated&per_page=4")
-    ).json();
+    const repos = await cachedJson(
+      "https://api.github.com/users/" + GITHUB_USER + "/repos?sort=updated&per_page=3",
+      (d) => Array.isArray(d) && d.length > 0
+    );
     const list = document.getElementById("gh-list");
     list.innerHTML = "";
     repos.forEach((repo) => {
       const li = document.createElement("li");
+      li.dataset.lang = repo.language || "";
       const link = document.createElement("a");
       link.href = repo.html_url;
       link.target = "_blank";
       link.rel = "noopener";
       link.textContent = repo.name;
-      const meta = document.createElement("small");
-      meta.textContent = repo.language || "";
-      li.append(link, meta);
+      const about = document.createElement("p");
+      about.textContent = REPO_TEXT[repo.name] || repo.description || "";
+      const lang = document.createElement("small");
+      lang.textContent = repo.language || "";
+      li.append(link, about, lang);
       list.appendChild(li);
     });
   } catch (error) {
-    console.warn("GitHub stats could not be loaded", error);
+    console.warn("GitHub repos could not be loaded", error);
   }
 }
 

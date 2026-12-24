@@ -3,23 +3,14 @@
 .activity-grid { margin-top: 3rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
 .stat-card { border: 1px solid var(--line); padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; }
 .stat-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; }
-.stat-row { display: flex; flex-wrap: wrap; gap: 2rem; }
-.stat-row b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 3rem; line-height: 1; color: var(--accent); }
-.stat-row span { color: var(--dim); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.repo-list { list-style: none; border-top: 1px solid var(--line); }
-.repo-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); font-weight: 600; }
-.repo-list a:hover { color: var(--dim); }
-.repo-list small { color: var(--dim); font-weight: 400; }
 .stat-note { color: var(--dim); font-size: 0.85rem; }
 .stat-link { margin-top: auto; font-size: 0.8rem; font-weight: 700; }
 .stat-link:hover { color: var(--dim); }
 .stat-card h3 {
   font-family: var(--font-display); font-weight: 400; letter-spacing: -0.02em;
 }
-.stat-row b { font-family: var(--font-display); font-weight: 300; }
 .stat-card { border-radius: 20px; background: rgba(var(--tint),0.05); backdrop-filter: blur(10px); }
 .stat-card { padding: 1.25rem; }
-.stat-row b { font-size: 2.4rem; }
 .lc-summary {display:flex;flex-wrap:wrap;align-items:center;gap:2rem}
 .lc-ring {width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--tint),.08);position:relative}
 .lc-ring::before {content:"";position:absolute;inset:14px;border-radius:50%;background:var(--ring)}
@@ -69,3 +60,19 @@
   .lc-chart {justify-self:start;margin-right:0}
 }
 .lc-legend li {border:1px solid var(--line);border-radius:12px;background:rgba(var(--tint),.05);padding:.55rem 1rem;min-width:170px}
+
+/* ---------- GitHub repo cards ---------- */
+.repo-list {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.repo-list li {position:relative;display:flex;flex-direction:column;gap:.5rem;padding:1.1rem;border:1px solid var(--line);border-radius:16px;background:var(--box)}
+.repo-list a {font-weight:700;overflow-wrap:anywhere}
+.repo-list a::after {content:"";position:absolute;inset:0}
+.repo-list p {color:var(--soft);font-size:.9rem;line-height:1.6}
+.repo-list small {margin-top:auto;display:flex;align-items:center;gap:.45rem;color:var(--dim);font-size:.8rem}
+.repo-list small:empty {display:none}
+.repo-list small::before {content:"";width:.7rem;height:.7rem;border-radius:50%;background:var(--dim)}
+.repo-list li[data-lang="TypeScript"] small::before {background:#3178c6}
+.repo-list li[data-lang="JavaScript"] small::before {background:#f1e05a}
+.repo-list li[data-lang="HTML"] small::before {background:#e34c26}
+.repo-list li[data-lang="CSS"] small::before {background:#8a5cc2}
+.repo-list li[data-lang="Python"] small::before {background:#3572a5}
+@media (max-width: 760px) { .repo-list {grid-template-columns:minmax(0,1fr)} }
