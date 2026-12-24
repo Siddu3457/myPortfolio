@@ -25,6 +25,7 @@ function goTo(item) {
   closeSearch();
   if (item.type === "Project") document.querySelector('.filter[data-filter="all"]')?.click();
   if (item.type === "Skill") item.el.click();
+  if (item.type === "Hackathon" && item.el.hidden) showAllEvents(true);
   item.el.scrollIntoView({ behavior: "smooth", block: item.type === "Section" ? "start" : "center" });
   item.el.classList.add("search-hit");
   setTimeout(() => item.el.classList.remove("search-hit"), 1800);
