@@ -62,20 +62,12 @@
 .lc-legend li {border:1px solid var(--line);border-radius:12px;background:rgba(var(--tint),.05);padding:.55rem 1rem;min-width:170px}
 
 /* ---------- GitHub repo cards ---------- */
-.repo-list {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
-.repo-list li {position:relative;display:flex;flex-direction:column;gap:.5rem;padding:1.1rem;border:1px solid var(--line);border-radius:16px;background:var(--box)}
+.repo-list {list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.repo-list li {position:relative;display:flex;flex-direction:column;gap:.25rem;padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:var(--box)}
 .repo-list a {font-weight:700;overflow-wrap:anywhere}
 .repo-list a::after {content:"";position:absolute;inset:0}
-.repo-list p {color:var(--soft);font-size:.9rem;line-height:1.6}
-.repo-list small {margin-top:auto;display:flex;align-items:center;gap:.45rem;color:var(--dim);font-size:.8rem}
+.repo-list small {color:var(--dim);font-size:.8rem}
 .repo-list small:empty {display:none}
-.repo-list small::before {content:"";width:.7rem;height:.7rem;border-radius:50%;background:var(--dim)}
-.repo-list li[data-lang="TypeScript"] small::before {background:#3178c6}
-.repo-list li[data-lang="JavaScript"] small::before {background:#f1e05a}
-.repo-list li[data-lang="HTML"] small::before {background:#e34c26}
-.repo-list li[data-lang="CSS"] small::before {background:#8a5cc2}
-.repo-list li[data-lang="Python"] small::before {background:#3572a5}
-@media (max-width: 760px) { .repo-list {grid-template-columns:minmax(0,1fr)} }
 
 /* ---------- Contributions box and its hover details ---------- */
 .gh-summary {position:relative;justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:.6rem;padding:.7rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:var(--box);cursor:help}

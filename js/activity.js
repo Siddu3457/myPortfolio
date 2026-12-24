@@ -63,34 +63,35 @@ function drawHeatmap(el, counts, word = "submission") {
 }
 
 // GitHub: the public API needs no key (limit: 60 requests per hour per visitor).
-// index.html already holds the three repo cards, so they stay if GitHub is busy.
-const REPO_TEXT = {
-  "myPortfolio": "This website: my personal portfolio with projects, skills and code activity.",
-  "BriefReady": "Turns a client's project request into an evidence-backed brief.",
-  "Weapon-Verse-Project": "Learning app for exploring firearms by category, with specs and favorites.",
-};
+// index.html already holds the repo cards, so they stay if GitHub is busy.
+// "2026-12-24T10:00:00Z" becomes "24 Dec 2026"
+function shortDate(iso) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short" }).replace(/^/, new Date(iso).getDate() + " ") +
+    " " + new Date(iso).getFullYear();
+}
 
 async function loadGithub() {
   try {
     const repos = await cachedJson(
-      "https://api.github.com/users/" + GITHUB_USER + "/repos?sort=updated&per_page=3",
+      "https://api.github.com/users/" + GITHUB_USER + "/repos?sort=pushed&per_page=5",
       (d) => Array.isArray(d) && d.length > 0
     );
     const list = document.getElementById("gh-list");
     list.innerHTML = "";
-    repos.forEach((repo) => {
+    // leave out this website's own repo
+    repos.filter((repo) => repo.name !== "myPortfolio").slice(0, 4).forEach((repo) => {
       const li = document.createElement("li");
       li.dataset.lang = repo.language || "";
       const link = document.createElement("a");
       link.href = repo.html_url;
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = repo.name;
-      const about = document.createElement("p");
-      about.textContent = REPO_TEXT[repo.name] || repo.description || "";
+      link.textContent = repo.name + " \u2197";
       const lang = document.createElement("small");
       lang.textContent = repo.language || "";
-      li.append(link, about, lang);
+      const updated = document.createElement("small");
+      updated.textContent = "Updated " + shortDate(repo.pushed_at);
+      li.append(link, lang, updated);
       list.appendChild(li);
     });
   } catch (error) {
