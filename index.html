@@ -6,55 +6,131 @@
   <title>Siddu | Web Developer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Urbanist:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/hero.css" />
+  <link rel="stylesheet" href="css/sections.css" />
+  <link rel="stylesheet" href="css/projects.css" />
+  <link rel="stylesheet" href="css/skills.css" />
+  <link rel="stylesheet" href="css/activity.css" />
+  <link rel="stylesheet" href="css/contact.css" />
+  <link rel="stylesheet" href="css/story.css" />
+  <link rel="stylesheet" href="css/search.css" />
+  <link rel="stylesheet" href="css/effects.css" />
+  <link rel="stylesheet" href="css/light-theme.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
 </head>
 <body>
   <header class="navbar">
     <a href="#home" class="logo">SIDDU<span>.</span></a>
     <nav>
-      <a href="#projects">WORKS</a>
-      <a href="#education">EDUCATION</a>
-      <a href="#contact">CONTACT</a>
+      <a href="#about">About</a>
+      <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#hackathons">Hackathons</a>
+      <a href="#education">Education</a>
+      <a href="#contact">Contact</a>
     </nav>
-    <a href="#contact" class="talk"><i>&rarr;</i><b>LET'S TALK</b></a>
+    <div class="nav-tools">
+      <button type="button" class="icon-btn" id="search-open" aria-label="Search" title="Search (Ctrl+K)">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch light or dark theme" title="Light / dark">
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+      </button>
+      <a href="#contact" class="talk"><i>&rarr;</i><b>Let's talk</b></a>
+      <button type="button" class="icon-btn menu-btn" id="menu-toggle" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
   </header>
+
+  <div class="search-overlay" id="search" hidden>
+    <div class="search-box" role="dialog" aria-label="Search this site">
+      <input type="search" id="search-input" placeholder="Search projects, skills, sections..." aria-label="Search" autocomplete="off" />
+      <ul class="search-results" id="search-results"></ul>
+    </div>
+  </div>
+
 
   <main>
     <section id="home" class="hero">
-      <div class="hero-text">
-        <p class="role"><i></i>WEB DEVELOPER</p>
-        <h1>
-          <span class="mask"><span class="row r1">CODE <em>THAT</em></span></span>
-          <span class="mask"><span class="row r2">SOLVES REAL</span></span>
-          <span class="mask"><span class="row r3">PROBLEMS</span></span>
-        </h1>
+      <div class="glow glow-a"></div>
+      <div class="glow glow-b"></div>
+
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="pill"><i></i>Looking for an internship</p>
+          <p class="hello">Hello, I'm</p>
+          <h1 class="name">Siddu<span>.</span></h1>
+          <p class="tagline">Code that solves <em>real problems.</em></p>
+          <p class="lead">
+            2nd year CSE student at Amrita Vishwa Vidyapeetham, Chennai. I build web apps
+            and AI-assisted tools, and I learn by shipping them.
+          </p>
+          <div class="hero-buttons">
+            <a class="btn btn-lime" href="#projects">See my work</a>
+            <a class="btn btn-glass" href="#contact">Contact me</a>
+          </div>
+          <div class="hero-links">
+            <a href="https://github.com/Siddu3457" target="_blank" rel="noopener">GitHub &#8599;</a>
+            <a href="https://www.linkedin.com/in/YOUR-LINKEDIN/" target="_blank" rel="noopener">LinkedIn &#8599;</a>
+            <a href="https://leetcode.com/u/_Sid_345/" target="_blank" rel="noopener">LeetCode &#8599;</a>
+          </div>
+        </div>
+
+        <div class="photo-frame">
+          <span class="photo-ph">Your photo</span>
+          <!-- Put your photo at images/photo.png -->
+          <img class="photo" src="images/photo.png" alt="Portrait of Siddu" />
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>01 / ABOUT</p>
+        <h2>About <span class="dim">me.</span></h2>
       </div>
 
-      <div class="portrait">
-        <div class="circle"></div>
-        <!-- Put your photo at images/photo.png (PNG with transparent background looks best) -->
-        <img class="photo" src="images/photo.png" alt="Portrait of Siddu" />
-        <span class="initial">S</span>
+      <div class="about-grid">
+        <div class="about-text">
+          <p>
+            Hi, I'm Siddu. I'm a 2nd year B.Tech student in Computer Science and
+            Engineering at Amrita Vishwa Vidyapeetham, Chennai. I like building web
+            apps and I learn best by making real projects.
+          </p>
+          <p>
+            Recently I worked on BriefReady, a team hackathon project that turns a
+            client's request into a clear brief, and Weapon Verse, an educational
+            web app. I'm now looking for an internship where I can build real
+            products and keep learning.
+          </p>
+        </div>
+
+        <dl class="facts">
+          <div><dt>Studying</dt><dd>B.Tech CSE, 2nd year</dd></div>
+          <div><dt>College</dt><dd>Amrita Vishwa Vidyapeetham, Chennai</dd></div>
+          <div><dt>Interests</dt><dd>Web development, AI tools</dd></div>
+          <div><dt>Looking for</dt><dd>Internships and collaborations</dd></div>
+        </dl>
       </div>
-
-      <a href="#projects" class="hire">HIRE ME<br />NOW</a>
-
-      <div class="big-name"><span class="mask"><span class="row r4">SIDDU</span></span></div>
     </section>
 
     <section id="education" class="section">
       <div class="section-head">
         <p class="role"><i></i>02 / BACKGROUND</p>
-        <h2>EDUCATION</h2>
+        <h2>Education</h2>
       </div>
 
       <div class="edu-list">
         <article class="edu-row">
-          <span class="edu-date">2023 - PRESENT</span>
+          <span class="edu-date">CURRENT, 2ND YEAR</span>
           <div>
-            <h3>B.TECH IN YOUR BRANCH</h3>
-            <p>Your College Name</p>
+            <h3>B.Tech in Computer Science and Engineering</h3>
+            <p>Amrita Vishwa Vidyapeetham, Chennai</p>
             <p class="dim">CGPA: X.XX</p>
           </div>
         </article>
@@ -62,7 +138,7 @@
         <article class="edu-row">
           <span class="edu-date">2021 - 2023</span>
           <div>
-            <h3>INTERMEDIATE / CLASS XII</h3>
+            <h3>Intermediate / Class XII</h3>
             <p>Your Junior College</p>
             <p class="dim">Percentage: XX%</p>
           </div>
@@ -71,7 +147,7 @@
         <article class="edu-row">
           <span class="edu-date">2021</span>
           <div>
-            <h3>CLASS X</h3>
+            <h3>Class X</h3>
             <p>Your School</p>
             <p class="dim">Percentage or GPA: XX</p>
           </div>
@@ -79,9 +155,253 @@
       </div>
     </section>
 
+    <section id="projects" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>03 / SELECTED WORK</p>
+        <h2>Projects</h2>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter projects">
+        <button class="filter active" data-filter="all">All</button>
+        <button class="filter" data-filter="web">Web</button>
+        <button class="filter" data-filter="ai">AI</button>
+      </div>
+
+      <div class="project-list">
+        <article class="project" data-category="ai">
+          <a class="project-thumb" href="https://brief-ready-livid-iota.vercel.app" target="_blank" rel="noopener"><img src="images/projects/briefready.jpg" alt="Preview of the BriefReady website" loading="lazy" /></a>
+          <div class="project-body">
+            <h3>BriefReady</h3>
+            <p>Paste a client's project request and see what is confirmed, unclear or missing. It quotes the client's own words as evidence, builds an editable brief and ranks the questions to send back. Built by Team No Guess Work for the CodeEncoders hackathon.</p>
+            <ul class="tags">
+              <li>TypeScript</li><li>Supabase</li><li>Gemini</li><li>Vercel</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://brief-ready-livid-iota.vercel.app" target="_blank" rel="noopener">Live &#8599;</a>
+              <a href="https://github.com/Siddu3457/BriefReady" target="_blank" rel="noopener">Code &#8599;</a>
+              <a href="story-briefready.html">Story &rarr;</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="project" data-category="web">
+          <a class="project-thumb" href="https://weapon-verse-project.vercel.app" target="_blank" rel="noopener"><img src="images/projects/weaponverse.jpg" alt="Preview of the Weapon Verse website" loading="lazy" /></a>
+          <div class="project-body">
+            <h3>Weapon Verse</h3>
+            <p>An interactive educational web app for exploring firearms by category: pistols, rifles, shotguns, snipers and SMGs. It has detailed specs, a favorites system, user login and a dark interface. Built for learning.</p>
+            <ul class="tags">
+              <li>HTML</li><li>CSS</li><li>JavaScript</li><li>Vercel</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://weapon-verse-project.vercel.app" target="_blank" rel="noopener">Live &#8599;</a>
+              <a href="https://github.com/Siddu3457/Weapon-Verse-Project" target="_blank" rel="noopener">Code &#8599;</a>
+              <a href="story-weaponverse.html">Story &rarr;</a>
+            </div>
+          </div>
+        </article>
+        <article class="project" data-category="web">
+          <a class="project-thumb" href="https://a4uvx1glb0.execute-api.ap-south-1.amazonaws.com/" target="_blank" rel="noopener"><img src="images/projects/fogmode.jpg" alt="Preview of the Fog Mode website" loading="lazy" /></a>
+          <div class="project-body">
+            <h3>Fog Mode</h3>
+            <p>Protects train connections. It checks every direct and one-change route, warns you when a connection is at risk and suggests which train to take instead. The online demo uses simulated trains. Team project.</p>
+            <ul class="tags">
+              <li>React</li><li>TypeScript</li><li>Python</li><li>AWS</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://a4uvx1glb0.execute-api.ap-south-1.amazonaws.com/" target="_blank" rel="noopener">Live &#8599;</a>
+              <a href="https://github.com/Dinakaran-S/fog-mode" target="_blank" rel="noopener">Code &#8599;</a>
+              <a href="story-fogmode.html">Story &rarr;</a>
+            </div>
+          </div>
+        </article>
+        <article class="project" data-category="ai">
+          <a class="project-thumb" href="https://sentry-1-0.vercel.app" target="_blank" rel="noopener"><img src="images/projects/sentry.jpg" alt="Preview of the Sentry website" loading="lazy" /></a>
+          <div class="project-body">
+            <h3>Sentry</h3>
+            <p>An AI-assisted application security and website monitoring platform. It analyses repositories, keeps watch on websites and helps explain and fix what it finds. Team project.</p>
+            <ul class="tags">
+              <li>React</li><li>TypeScript</li><li>Supabase</li><li>Vercel</li>
+            </ul>
+            <div class="project-links">
+              <a href="https://sentry-1-0.vercel.app" target="_blank" rel="noopener">Live &#8599;</a>
+              <a href="https://github.com/Dinakaran-S/sentry-1.0" target="_blank" rel="noopener">Code &#8599;</a>
+              <a href="story-sentry.html">Story &rarr;</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <section id="skills" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>04 / SKILLS</p>
+        <h2>Tools I work with</h2>
+      </div>
+      <div class="skill-groups">
+        <div class="skill-group">
+          <h3>Languages</h3>
+          <div class="skill-chips">
+            <button class="skill">TypeScript</button>
+            <button class="skill">JavaScript</button>
+            <button class="skill">Python</button>
+            <button class="skill">C</button>
+            <button class="skill">Java</button>
+            <button class="skill">SQL</button>
+          </div>
+          <div class="skill-used" aria-live="polite"></div>
+        </div>
+        <div class="skill-group">
+          <h3>Frontend</h3>
+          <div class="skill-chips">
+            <button class="skill">HTML</button>
+            <button class="skill">CSS</button>
+          </div>
+          <div class="skill-used" aria-live="polite"></div>
+        </div>
+        <div class="skill-group">
+          <h3>Backend &amp; data</h3>
+          <div class="skill-chips">
+            <button class="skill">Supabase</button>
+          </div>
+          <div class="skill-used" aria-live="polite"></div>
+        </div>
+        <div class="skill-group">
+          <h3>AI &amp; hosting</h3>
+          <div class="skill-chips">
+            <button class="skill">Gemini</button>
+            <button class="skill">Vercel</button>
+          </div>
+          <div class="skill-used" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="hackathons" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>05 / EVENTS</p>
+        <h2>Hackathons</h2>
+      </div>
+
+      <div class="event-list">
+        <article class="event">
+          <span class="event-date">DEC 2026</span>
+          <div class="event-body">
+            <h3>CodeEncoders hackathon</h3>
+            <p class="event-org">Team No Guess Work</p>
+            <p>Reached Round 2 (The Build) and Round 3 (the finished product) with BriefReady, a tool that turns a client's request into an evidence-backed brief.</p>
+            <ul class="tags"><li>Hackathon</li><li>Team project</li></ul>
+          </div>
+          <a class="event-link" href="https://github.com/Siddu3457/BriefReady" target="_blank" rel="noopener">View project &#8599;</a>
+        </article>
+      </div>
+
+      <h3 class="subhead" id="certificates">Certificates</h3>
+      <div class="cert-grid">
+        <div class="cert">
+          <span class="cert-year">COMING SOON</span>
+          <h4>Certificates</h4>
+          <p>Hackathon and course certificates will be added here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="activity" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>06 / PRACTICE</p>
+        <h2>Code activity</h2>
+      </div>
+
+      <div class="activity-grid">
+        <div class="stat-card" id="leetcode-card">
+          
+          <div class="lc-summary">
+            <div class="lc-intro">
+              <h3>LeetCode</h3>
+              <blockquote class="lc-quote">&ldquo;Every problem solved is a pattern learned.&rdquo;</blockquote>
+              <div class="lc-year"><b id="lc-total-sub">--</b><span>submissions in the last 12 months</span></div>
+            </div>
+            <div class="lc-chart">
+              <div class="lc-ring" id="lc-ring">
+              <div><b id="lc-total">--</b><span>solved</span></div>
+            </div>
+            <ul class="lc-legend">
+              <li><i class="easy"></i>Easy <b id="lc-easy">--</b></li>
+              <li><i class="medium"></i>Medium <b id="lc-medium">--</b></li>
+              <li><i class="hard"></i>Hard <b id="lc-hard">--</b></li>
+            </ul>
+            </div>
+          </div>
+          <div class="tracker">
+            <div class="heatmap-scroll"><div class="heatmap" id="lc-map"></div></div>
+            <div class="tracker-foot"><span id="lc-streak"></span><span class="legend">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>
+          </div>
+          <p class="stat-note" id="lc-note"></p>
+          <a class="stat-link" id="lc-link" href="https://leetcode.com/u/_Sid_345/" target="_blank" rel="noopener">LeetCode profile &#8599;</a>
+        </div>
+
+        <div class="stat-card" id="github-card">
+          <h3>GitHub</h3>
+          <div class="stat-row">
+            <div><b id="gh-repos">--</b><span>public repos</span></div>
+            <div><b id="gh-followers">--</b><span>followers</span></div>
+          </div>
+          <ul class="repo-list" id="gh-list"></ul>
+          <div class="tracker">
+            <div class="tracker-head"><b id="gh-total">--</b><span>contributions in the last 12 months</span></div>
+            <div class="heatmap-scroll"><div class="heatmap" id="gh-map"></div></div>
+            <div class="tracker-foot"><span id="gh-note"></span><span class="legend">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span></div>
+          </div>
+          <a class="stat-link" href="https://github.com/Siddu3457" target="_blank" rel="noopener">GitHub profile &#8599;</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section contact">
+      <div class="section-head">
+        <p class="role"><i></i>07 / CONTACT</p>
+        <h2>Let's create<br /><span class="dim">something good.</span></h2>
+      </div>
+
+      <div class="contact-grid">
+        <div class="contact-info">
+          <p>Have an idea, a project or an internship opening? Send me a message.</p>
+          <a class="mail" href="mailto:kandulasiddhartha777@gmail.com">kandulasiddhartha777@gmail.com</a>
+          <div class="socials">
+            <a href="https://github.com/Siddu3457" target="_blank" rel="noopener">GitHub &#8599;</a>
+            <a href="https://www.linkedin.com/in/YOUR-LINKEDIN/" target="_blank" rel="noopener">LinkedIn &#8599;</a>
+          </div>
+        </div>
+
+        <form id="contact-form" class="contact-form">
+          <label for="c-name">Your name</label>
+          <input id="c-name" type="text" required />
+          <label for="c-email">Your email</label>
+          <input id="c-email" type="email" required />
+          <label for="c-message">Message</label>
+          <textarea id="c-message" rows="5" required></textarea>
+          <button type="submit" class="send">Send message &#8599;</button>
+        </form>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>&copy; 2026 Siddu. All rights reserved.</span>
+      <a href="#home">Back to top &uarr;</a>
+    </footer>
+
     <!-- NEXT SECTIONS GO HERE -->
   </main>
 
-  <script src="script.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/projects.js"></script>
+  <script src="js/skills.js"></script>
+  <script src="js/activity.js"></script>
+  <script src="js/contact.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/animation.js"></script>
+  <script src="js/menu.js"></script>
+
 </body>
 </html>
