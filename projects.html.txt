@@ -1,0 +1,52 @@
+    <section id="projects" class="section">
+      <div class="section-head">
+        <p class="role"><i></i>03 / SELECTED WORK</p>
+        <h2>PROJECTS</h2>
+      </div>
+
+      <div class="project-list">
+        <article class="project">
+          <span class="project-num">01</span>
+          <div class="project-body">
+            <h3>PROJECT NAME ONE</h3>
+            <p>One or two lines about what it does and the problem it solves.</p>
+            <ul class="tags">
+              <li>HTML</li><li>CSS</li><li>JavaScript</li>
+            </ul>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/Siddu3457" target="_blank" rel="noopener">CODE &#8599;</a>
+            <a href="#" target="_blank" rel="noopener">LIVE &#8599;</a>
+          </div>
+        </article>
+
+        <article class="project">
+          <span class="project-num">02</span>
+          <div class="project-body">
+            <h3>PROJECT NAME TWO</h3>
+            <p>One or two lines about what it does and the problem it solves.</p>
+            <ul class="tags">
+              <li>Python</li><li>Flask</li><li>SQLite</li>
+            </ul>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/Siddu3457" target="_blank" rel="noopener">CODE &#8599;</a>
+          </div>
+        </article>
+
+        <article class="project">
+          <span class="project-num">03</span>
+          <div class="project-body">
+            <h3>HACKATHON PROJECT</h3>
+            <p>Built in 24 hours with a team. Mention the event and what you won, if anything.</p>
+            <ul class="tags">
+              <li>React</li><li>Node.js</li>
+            </ul>
+          </div>
+          <div class="project-links">
+            <a href="https://github.com/Siddu3457" target="_blank" rel="noopener">CODE &#8599;</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
