@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <!-- Only this page's own script may run, and it may only talk to your Supabase project. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src https://phzxyzylvefrdycdhavo.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'" />
+  <title>Admin | Siddu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <a class="logo" href="../">SIDDU<span>.</span> <small>admin</small></a>
+      <div id="who" hidden><span id="who-email"></span> <button id="logout" class="btn ghost" type="button">Log out</button></div>
+    </header>
+
+    <section id="login" class="card narrow">
+      <h1>Admin login</h1>
+      <p class="muted">Only the site owner can sign in.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button class="btn" type="submit">Log in</button>
+      </form>
+      <p id="login-msg" class="msg" role="status"></p>
+    </section>
+
+    <section id="app" hidden>
+      <nav class="tabs" id="tabs" aria-label="Sections">
+        <button data-tab="profile" class="on" type="button">Profile text</button>
+        <button data-tab="projects" type="button">Projects</button>
+        <button data-tab="skills" type="button">Skills</button>
+        <button data-tab="events" type="button">Hackathons &amp; certificates</button>
+      </nav>
+      <p id="msg" class="msg" role="status"></p>
+      <div id="panel"></div>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
