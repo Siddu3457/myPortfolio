@@ -1,0 +1,3 @@
+# Database setup scripts are not part of the public site. Keep them out of GitHub Pages.
+admin/*.sql
+admin/*.new
