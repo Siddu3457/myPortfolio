@@ -60,3 +60,12 @@ main:focus {outline:none}
 
 /* Story pages: the footer lines up with the cards above it */
 .story .footer { margin-inline: 0; }
+
+/* Resume page */
+.resume-page { max-width: 900px; }
+.resume-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem; }
+.resume-bar h1 { font-family: var(--font-display); font-weight: 300; font-size: 1.6rem; }
+.resume-pages { display: grid; gap: 1rem; min-width: 0; }
+.resume-pages canvas { width: 100%; height: auto; display: block; background: #fff; border-radius: 12px; }
+.resume-status { text-align: center; color: var(--dim); }
+.resume-status a { color: var(--text); text-decoration: underline; }
