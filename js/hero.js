@@ -9,8 +9,3 @@ if (photo.complete && photo.naturalWidth > 0) {
 } else {
   photo.addEventListener("load", showPhoto);
 }
-
-// The three numbers are counted from the page, so they stay right as you add more.
-document.querySelectorAll("[data-count]").forEach((number) => {
-  number.textContent = document.querySelectorAll(number.dataset.count).length;
-});
