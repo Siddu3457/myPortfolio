@@ -31,8 +31,8 @@
 .photo-frame::before { border: 1px solid var(--line); }
 .photo-frame.has-photo .photo {
   bottom: -10%; width: 104%; filter: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 96%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 96%, transparent 100%);
 }
 .photo-frame::after {
   content: ""; position: absolute; z-index: 0; pointer-events: none;
