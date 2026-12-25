@@ -6,18 +6,18 @@
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
   <!-- Only this page's own script may run, and it may only talk to your Supabase project. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src https://phzxyzylvefrdycdhavo.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src 'self'; img-src 'self' https: data:; connect-src 'self' https://phzxyzylvefrdycdhavo.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'" />
   <title>Admin | Siddu</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin.css?v=19" />
 </head>
 <body>
   <main class="wrap">
     <header class="top">
       <a class="logo" href="../">SIDDU<span>.</span> <small>admin</small></a>
-      <div id="who" hidden><span id="who-email"></span> <button id="logout" class="btn ghost" type="button">Log out</button></div>
+      <div id="who" hidden><a id="view-site" class="btn ghost sm" href="../" target="_blank" rel="noopener">View site ↗</a> <button id="backup" class="btn ghost sm" type="button">Backup</button> <button id="save-top" class="btn sm" type="button" hidden>Save changes</button> <span id="who-email"></span> <button id="logout" class="btn ghost" type="button">Log out</button></div>
     </header>
 
     <section id="login" class="card narrow">
@@ -39,11 +39,14 @@
         <button data-tab="projects" type="button">Projects</button>
         <button data-tab="skills" type="button">Skills</button>
         <button data-tab="events" type="button">Hackathons &amp; certificates</button>
+        <button data-tab="messages" type="button">Messages</button>
+        <button data-tab="resume" type="button">Resume</button>
       </nav>
       <p id="msg" class="msg" role="status"></p>
       <div id="panel"></div>
     </section>
   </main>
-  <script src="admin.js"></script>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="admin.js?v=24"></script>
 </body>
 </html>

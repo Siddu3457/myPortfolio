@@ -19,6 +19,18 @@ contactForm.addEventListener("submit", async (event) => {
   showStatus("Sending...", "");
 
   try {
+    const field = (id) => document.getElementById(id);
+    // The message is saved in Supabase (shown in the admin page) and also emailed through Web3Forms.
+    // The send counts as done if either one works.
+    const sb = window.SITE_SB;
+    const saved = sb && !field("c-botcheck").checked
+      ? fetch(sb.url + "/rest/v1/messages", {
+          method: "POST",
+          headers: { apikey: sb.key, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ name: field("c-name").value.slice(0, 120), email: field("c-email").value.slice(0, 200), message: field("c-message").value.slice(0, 5000) }),
+        }).then((r) => r.ok).catch(() => false)
+      : Promise.resolve(false);
+    const mailed = (async () => {
     const response = await fetch("https://api.web3forms.com/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -33,7 +45,10 @@ contactForm.addEventListener("submit", async (event) => {
       }),
     });
     const data = await response.json();
-    if (!data.success) throw new Error("not sent");
+    return !!data.success;
+    })().catch(() => false);
+    const [savedOk, mailedOk] = await Promise.all([saved, mailed]);
+    if (!savedOk && !mailedOk) throw new Error("not sent");
     contactForm.reset();
     showStatus("Thanks, your message was sent. I will reply by email.", "ok");
   } catch (error) {

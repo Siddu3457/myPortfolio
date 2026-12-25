@@ -1,7 +1,12 @@
 // ---------- Code activity: GitHub and LeetCode ----------
 // Change these two names to your own accounts.
-const GITHUB_USER = "Siddu3457";
-const LEETCODE_USER = "_Sid_345";
+// (The admin page can change them; the last values it saved are kept in site_cfg.)
+let siteCfg = {};
+try { siteCfg = JSON.parse(localStorage.getItem("site_cfg")) || {}; } catch (e) {}
+const GITHUB_USER = siteCfg.github_user || "Siddu3457";
+const LEETCODE_USER = siteCfg.leetcode_user || "_Sid_345";
+const HIDDEN_REPOS = siteCfg.hide_repos || ["myPortfolio"];
+window.ACTIVITY_USERS = { github: GITHUB_USER, leetcode: LEETCODE_USER };
 
 // ---------- Activity heatmap (last 12 months, one block per month) ----------
 // counts: { "YYYY-MM-DD": number }. Each month is its own block, with its
@@ -79,7 +84,7 @@ async function loadGithub() {
     const list = document.getElementById("gh-list");
     list.innerHTML = "";
     // leave out this website's own repo
-    repos.filter((repo) => repo.name !== "myPortfolio").slice(0, 4).forEach((repo) => {
+    repos.filter((repo) => !HIDDEN_REPOS.includes(repo.name)).slice(0, 4).forEach((repo) => {
       const li = document.createElement("li");
       li.dataset.lang = repo.language || "";
       const link = document.createElement("a");

@@ -1,0 +1,9 @@
+/* trial: the hero's green line repeated between every section (preview only) */
+html { overflow-x: clip; }
+.section { position: relative; }
+.section::before {
+  content: ""; position: absolute; pointer-events: none;
+  top: -0.65rem; left: calc(50% - 50vw); width: 100vw; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(198,245,107,.25) 10%, rgba(198,245,107,.75) 50%, rgba(198,245,107,.25) 90%, transparent);
+  box-shadow: 0 0 18px rgba(198,245,107,.3);
+}

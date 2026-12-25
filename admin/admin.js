@@ -43,8 +43,18 @@
     return text ? JSON.parse(text) : null;
   }
 
+  // unsaved-changes tracking: the browser warns before leaving with edits that were not saved
+  let dirty = false;
+  const markDirty = () => { dirty = true; };
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  let toastTimer;
   function say(text, kind, target) {
     const m = $(target || "msg"); m.textContent = text || ""; m.className = "msg" + (kind ? " " + kind : "");
+    if (!target && kind === "good" && text) {
+      const t = $("toast"); t.textContent = "\u2713 " + text; t.hidden = false; t.className = "toast show";
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; m.textContent = ""; }, 3500);
+    }
   }
 
   // ---------- helpers ----------
@@ -59,7 +69,151 @@
   }
   const slug = (n) => n.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") || "file";
 
+  // Large photos are shrunk (max 1800 px wide) and saved as WebP before upload, so the site stays fast.
+  async function prepare(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !window.createImageBitmap) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 1800 / bmp.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/webp", 0.86));
+      if (!blob || (blob.size >= file.size && scale === 1)) return file;
+      return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+    } catch (e) { return file; }
+  }
+
+  function dropOn(el, handle) {
+    ["dragenter", "dragover"].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((ev) => el.addEventListener(ev, (e) => { e.preventDefault(); el.classList.remove("drag"); }));
+    el.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) handle(f); });
+  }
+
+  // ---------- hero photo: remove the background, crop and center ----------
+  // The AI runs inside a sandboxed iframe (bg-remove.html) that cannot see the admin login.
+  let bgFrame, bgReady, bgResolve, bgSeq = 0;
+  const bgWait = new Map();
+  window.addEventListener("message", (e) => {
+    if (!bgFrame || e.source !== bgFrame.contentWindow || !e.data) return;
+    if (e.data.ready) { bgResolve(); return; }
+    const p = bgWait.get(e.data.id);
+    if (!p) return;
+    bgWait.delete(e.data.id);
+    if (e.data.error) p.reject(new Error(e.data.error)); else p.resolve(e.data.blob);
+  });
+  function removeBg(file) {
+    if (!bgFrame) {
+      bgReady = new Promise((res) => (bgResolve = res));
+      bgFrame = h("iframe", { sandbox: "allow-scripts", src: "bg-remove.html?v=4", hidden: "", title: "Background remover" });
+      document.body.append(bgFrame);
+    }
+    const loaded = Promise.race([bgReady, new Promise((_, rej) => setTimeout(() => rej(new Error("Could not load the background remover. Check your internet connection and try again.")), 30000))]);
+    return loaded.then(() => new Promise((resolve, reject) => {
+      const id = ++bgSeq;
+      bgWait.set(id, { resolve, reject });
+      bgFrame.contentWindow.postMessage({ id, blob: file }, "*");
+      setTimeout(() => { if (bgWait.delete(id)) reject(new Error("Background removal took too long.")); }, 240000);
+    })).catch((err) => { if (/Could not load/.test(err.message)) { bgFrame.remove(); bgFrame = null; } throw err; });
+  }
+
+  // share of the picture that is already see-through (a cut-out PNG/WebP)
+  function transparentShare(bmp) {
+    const c = document.createElement("canvas"); c.width = 120; c.height = Math.max(1, Math.round(120 * bmp.height / bmp.width));
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) n++;
+    return n / (d.length / 4);
+  }
+
+  // The AI leaves faint specks and blotches in the background. Keep only the biggest solid shape (the person)
+  // plus a thin border around it, and firm up the soft edge.
+  function cleanAlpha(px, W, H) {
+    const N = W * H, label = new Int32Array(N), stack = new Int32Array(N);
+    let best = 0, bestSize = 0, id = 0;
+    for (let i = 0; i < N; i++) {
+      if (label[i] || px[i * 4 + 3] <= 180) continue;
+      id++; let sp = 0, size = 0; stack[sp++] = i; label[i] = id;
+      while (sp) {
+        const p = stack[--sp]; size++;
+        const x = p % W;
+        if (x > 0 && !label[p - 1] && px[(p - 1) * 4 + 3] > 180) { label[p - 1] = id; stack[sp++] = p - 1; }
+        if (x < W - 1 && !label[p + 1] && px[(p + 1) * 4 + 3] > 180) { label[p + 1] = id; stack[sp++] = p + 1; }
+        if (p >= W && !label[p - W] && px[(p - W) * 4 + 3] > 180) { label[p - W] = id; stack[sp++] = p - W; }
+        if (p < N - W && !label[p + W] && px[(p + W) * 4 + 3] > 180) { label[p + W] = id; stack[sp++] = p + W; }
+      }
+      if (size > bestSize) { bestSize = size; best = id; }
+    }
+    if (!best) return;
+    const r = Math.max(3, Math.round(Math.min(W, H) * 0.006));
+    const grow = (src, len, count, stride) => {   // spread the mask r pixels along one direction
+      const out = new Uint8Array(N), cs = new Int32Array(len + 1);
+      for (let line = 0; line < count; line++) {
+        const base = stride === 1 ? line * W : line, step = stride === 1 ? 1 : W;
+        for (let k = 0; k < len; k++) cs[k + 1] = cs[k] + src[base + k * step];
+        for (let k = 0; k < len; k++) out[base + k * step] = cs[Math.min(len, k + r + 1)] - cs[Math.max(0, k - r)] > 0 ? 1 : 0;
+      }
+      return out;
+    };
+    const m0 = new Uint8Array(N);
+    for (let i = 0; i < N; i++) m0[i] = label[i] === best ? 1 : 0;
+    const mask = grow(grow(m0, W, H, 1), H, W, W);
+    for (let i = 0; i < N; i++) {
+      if (!mask[i]) { px[i * 4 + 3] = 0; continue; }
+      const t = Math.min(1, Math.max(0, (px[i * 4 + 3] / 255 - 0.12) / 0.78));
+      px[i * 4 + 3] = t * t * (3 - 2 * t) * 255;
+    }
+  }
+
+  // Square 1000 px picture: person centered (by head and shoulders), standing on the bottom edge, filling the height.
+  async function processPhoto(file, setStatus) {
+    let src = file, removed = false;
+    if (transparentShare(await createImageBitmap(file)) < 0.05) {
+      removed = true;
+      setStatus("Removing the background... (the first time it downloads about 80 MB, please wait)");
+      src = await removeBg(file);
+    }
+    setStatus("Centering the photo...");
+    const bmp = await createImageBitmap(src);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const W = Math.round(bmp.width * k), H = Math.round(bmp.height * k);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, W, H);
+    const img = ctx.getImageData(0, 0, W, H), px = img.data;
+    if (removed) { cleanAlpha(px, W, H); ctx.putImageData(img, 0, 0); }
+    let top = H, bottom = -1, left = W, right = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (px[(y * W + x) * 4 + 3] > 40) { if (y < top) top = y; if (y > bottom) bottom = y; if (x < left) left = x; if (x > right) right = x; }
+    }
+    if (bottom < 0) throw new Error("No person found in the picture.");
+    // center on the head and shoulders (top 60 % of the person), so raised arms do not pull him sideways
+    const limit = top + Math.round((bottom - top) * 0.6);
+    let l2 = W, r2 = -1;
+    for (let y = top; y <= limit; y++) for (let x = 0; x < W; x++) {
+      if (px[(y * W + x) * 4 + 3] > 40) { if (x < l2) l2 = x; if (x > r2) r2 = x; }
+    }
+    // the head (top 25 % of the person) is what gets centered in the circle, not the shoulders
+    let l3 = W, r3 = -1;
+    const headLimit = top + Math.round((bottom - top) * 0.25);
+    for (let y = top; y <= headLimit; y++) for (let x = 0; x < W; x++) {
+      if (px[(y * W + x) * 4 + 3] > 40) { if (x < l3) l3 = x; if (x > r3) r3 = x; }
+    }
+    const cx = (l3 + r3) / 2, OUT = 1000;
+    // Size so the shoulders are about 86 % of the picture wide (like a big portrait), the head sits a little below the top
+    // and the body is cut off at the bottom. Arms may touch the side edges.
+    const margin = 0.14, shoulders = r2 - l2 + 1;
+    const s = Math.max((OUT * 0.86) / shoulders, (OUT * (1 - margin)) / (bottom - top + 1));
+    const out = document.createElement("canvas"); out.width = OUT; out.height = OUT;
+    out.getContext("2d").drawImage(c, OUT / 2 - cx * s, margin * OUT - top * s, W * s, H * s);
+    const blob = await new Promise((res) => out.toBlob(res, "image/webp", 0.9));
+    if (!blob) throw new Error("Could not save the processed photo.");
+    return new File([blob], "photo.webp", { type: "image/webp" });
+  }
+
   async function upload(file, folder) {
+    file = await prepare(file);
+    if (file.size > 5 * 1024 * 1024) throw new Error("File is too big (max 5 MB, this one is " + (file.size / 1048576).toFixed(1) + " MB).");
     const path = folder + "/" + Date.now() + "-" + slug(file.name);
     const t = await token();
     const r = await fetch(BASE + "/storage/v1/object/portfolio/" + path, {
@@ -70,126 +224,230 @@
   }
 
   // ---------- profile text ----------
-  const PROFILE = [
-    ["photo_url", "Hero photo (transparent cut-out works best)", "image"],
-    ["resume_url", "Resume (PDF)", "pdf"],
-    ["hero_pill", "Hero badge", "input"],
-    ["hero_hello", "Hero greeting (e.g. Hello, I'm)", "input"],
-    ["hero_name", "Hero name", "input"],
-    ["hero_tagline", "Hero tagline (put *stars* around highlighted words)", "input"],
-    ["hero_lead", "Hero intro", "textarea"],
-    ["about_1", "About, paragraph 1", "textarea"],
-    ["about_2", "About, paragraph 2", "textarea"],
-    ["fact_1_label", "About fact 1: label", "input"], ["fact_1_value", "About fact 1: value", "input"],
-    ["fact_2_label", "About fact 2: label", "input"], ["fact_2_value", "About fact 2: value", "input"],
-    ["fact_3_label", "About fact 3: label", "input"], ["fact_3_value", "About fact 3: value", "input"],
-    ["fact_4_label", "About fact 4: label", "input"], ["fact_4_value", "About fact 4: value", "input"],
-    ["contact_intro", "Contact section intro", "textarea"],
-    ["footer_text", "Footer text", "input"],
-    ["contact_email", "Contact email", "input"],
-    ["github_url", "GitHub link", "input"],
-    ["linkedin_url", "LinkedIn link", "input"],
-    ["leetcode_url", "LeetCode link", "input"],
+  // [key, label, kind, wide?]  kinds: input, textarea, image, pdf
+  const SECTIONS = [
+    ["Photo", "Uploads go live after you press Save.", [
+      ["photo_url", "Hero photo", "image"],
+    ]],
+    ["Hero", "The first screen of the site.", [
+      ["hero_hello", "Greeting", "input"], ["hero_name", "Name", "input"],
+      ["hero_pill", "Badge", "input"], ["hero_tagline", "Tagline (put *stars* around highlighted words)", "input"],
+      ["hero_lead", "Intro", "textarea", true],
+    ]],
+    ["About", "The About text and the four facts beside it.", [
+      ["about_1", "Paragraph 1", "textarea", true], ["about_2", "Paragraph 2", "textarea", true],
+      ["fact_1_label", "Fact 1 label", "input"], ["fact_1_value", "Fact 1 value", "input"],
+      ["fact_2_label", "Fact 2 label", "input"], ["fact_2_value", "Fact 2 value", "input"],
+      ["fact_3_label", "Fact 3 label", "input"], ["fact_3_value", "Fact 3 value", "input"],
+      ["fact_4_label", "Fact 4 label", "input"], ["fact_4_value", "Fact 4 value", "input"],
+    ]],
+    ["Menu & section titles", "Leave empty to keep the current words.", [
+      ["nav_about", "Menu: About", "input"], ["nav_projects", "Menu: Projects", "input"], ["nav_skills", "Menu: Skills", "input"],
+      ["nav_activity", "Menu: Activity", "input"], ["nav_hackathons", "Menu: Hackathons", "input"], ["nav_contact", "Menu: Contact", "input"],
+      ["title_projects", "Projects title", "input"], ["title_skills", "Skills title", "input"],
+      ["title_activity", "Code activity title", "input"], ["title_hackathons", "Hackathons title", "input"],
+    ]],
+    ["Code activity accounts", "The stats come live from these accounts. A change shows on a visitor's next page load.", [
+      ["github_user", "GitHub username", "input"], ["leetcode_user", "LeetCode username", "input"],
+      ["github_hide_repos", "GitHub repos to hide from the list (comma separated)", "input", true],
+    ]],
+    ["Contact & links", "", [
+      ["contact_intro", "Contact intro", "textarea", true], ["contact_email", "Email", "input", true],
+      ["github_url", "GitHub", "input"], ["linkedin_url", "LinkedIn", "input"], ["leetcode_url", "LeetCode", "input"],
+    ]],
+    ["Footer", "", [["footer_text", "Footer text", "input", true]]],
   ];
+  const PROFILE = SECTIONS.flatMap((s) => s[2]);
+
+  function mediaField(k, label, kind, value, fallback) {
+    const input = h("input", { type: "hidden", name: k });
+    // nothing saved yet: start from the file the site already uses, so it shows here and is kept when you press Save
+    input.value = value || (fallback ? fallback.replace(/^\.\.\//, "") : "");
+    const src = (v) => (/^https?:/.test(v) ? v : "../" + v);
+    const preview = h("div", { class: "media-prev" });
+    const status = h("span", { class: "hint" });
+    const picker = h("input", { type: "file", hidden: "", accept: kind === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/webp" });
+    const pickBtn = h("button", { class: "btn ghost sm", type: "button", onclick: () => picker.click() }, "Upload");
+    const removeBtn = h("button", { class: "btn danger sm", type: "button", onclick: () => { input.value = ""; markDirty(); draw(); status.textContent = "Removed. Press Save to apply."; } }, "Remove");
+    function draw() {
+      preview.replaceChildren();
+      const v = input.value;
+      if (!v && fallback) {
+        // nothing uploaded yet: show the file the site is using now (it lives in the site's own folder)
+        if (kind === "image") {
+          const i = h("img", { alt: "", src: fallback });
+          i.addEventListener("error", () => preview.replaceChildren(h("span", { class: "media-empty" }, "No photo yet")));
+          preview.append(i);
+        } else preview.append(h("a", { href: fallback, target: "_blank", rel: "noopener" }, "Open current resume \u2197"));
+        preview.append(h("small", { class: "media-note" }, "Built-in file in use. Upload to replace it."));
+        pickBtn.textContent = "Replace"; removeBtn.hidden = true; return;
+      }
+      if (!v) { preview.append(h("span", { class: "media-empty" }, kind === "pdf" ? "No PDF yet" : "No photo yet")); pickBtn.textContent = "Upload"; removeBtn.hidden = true; return; }
+      if (kind === "image") { const i = h("img", { alt: "", src: src(v) }); i.addEventListener("error", () => preview.replaceChildren(h("span", { class: "media-empty" }, "Image not found"))); preview.append(i); }
+      else preview.append(h("a", { href: src(v), target: "_blank", rel: "noopener" }, "Open current resume \u2197"));
+      pickBtn.textContent = "Replace"; removeBtn.hidden = false;
+    }
+    const take = async (file) => {
+      
+      status.textContent = "Uploading..."; pickBtn.disabled = true;
+      try { input.value = await upload(k === "photo_url" ? await processPhoto(file, (t) => (status.textContent = t)) : file, "profile"); markDirty(); draw(); status.textContent = "Done. Press Save to apply."; }
+      catch (e) { status.textContent = e.message; }
+      pickBtn.disabled = false; picker.value = "";
+    };
+    picker.addEventListener("change", () => picker.files[0] && take(picker.files[0]));
+    dropOn(preview, take);
+    draw();
+    return h("div", { class: "media" }, h("label", null, label), h("div", { class: "media-row" }, preview, h("div", { class: "media-acts" }, pickBtn, removeBtn, status)), input, picker);
+  }
+
+  // the photo and resume files the site already has, used for the preview until something is uploaded
+  async function siteDefaults() {
+    const d = {};
+    try {
+      const doc = new DOMParser().parseFromString(await (await fetch("../index.html")).text(), "text/html");
+      const img = doc.querySelector(".hero .photo");
+      if (img && img.getAttribute("src")) d.photo_url = "../" + img.getAttribute("src");
+    } catch (e) {}
+    try { if ((await fetch("../resume.pdf", { method: "HEAD" })).ok) d.resume_url = "../resume.pdf"; } catch (e) {}
+    return d;
+  }
+
   async function profileTab(panel) {
+    const defaults = await siteDefaults();
     const rows = await api("/rest/v1/site_content?select=key,value");
     const cur = {}; rows.forEach((r) => (cur[r.key] = r.value));
-    const form = h("form", { class: "card" });
-    form.append(h("p", { class: "hint" }, "Leave a box empty to keep the text that is already written in the site's HTML."));
-    PROFILE.forEach(([k, label, kind]) => {
-      form.append(h("label", { for: "p-" + k }, label));
-      const f = h(kind === "textarea" ? "textarea" : "input", { id: "p-" + k, name: k });
-      f.value = cur[k] || "";
-      form.append(f);
-      if (kind === "image" || kind === "pdf") {
-        const picker = h("input", { type: "file", accept: kind === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/webp" });
-        const status = h("span");
-        picker.addEventListener("change", async () => {
-          if (!picker.files[0]) return;
-          if (picker.files[0].size > 5 * 1024 * 1024) { status.textContent = "Max 5 MB."; return; }
-          status.textContent = "Uploading..."; picker.disabled = true;
-          try { f.value = await upload(picker.files[0], "profile"); status.textContent = "Uploaded. Press Save profile to use it."; }
-          catch (e) { status.textContent = e.message; }
-          picker.disabled = false;
-        });
-        form.append(h("div", { class: "upl" }, "Upload:", picker, status));
-      }
+    const form = h("form");
+    form.append(h("p", { class: "hint intro" }, "Leave a box empty to keep the text already written in the site's HTML."));
+    SECTIONS.forEach(([title, hint, fields]) => {
+      const grid = h("div", { class: "grid" });
+      fields.forEach(([k, label, kind, wide]) => {
+        if (kind === "image" || kind === "pdf") { grid.append(h("div", null, mediaField(k, label, kind, cur[k], defaults[k]))); return; }
+        const f = h(kind === "textarea" ? "textarea" : "input", { id: "p-" + k, name: k });
+        f.value = cur[k] || "";
+        grid.append(h("div", { class: wide ? "full" : "" }, h("label", { for: "p-" + k }, label), f));
+      });
+      form.append(h("section", { class: "card" }, h("h2", null, title), hint ? h("p", { class: "hint" }, hint) : "", grid));
     });
     const save = h("button", { class: "btn", type: "submit" }, "Save profile");
-    form.append(save);
+    form.append(h("div", { class: "savebar" }, save));
     form.addEventListener("submit", async (e) => {
       e.preventDefault(); save.disabled = true;
       try {
         const body = PROFILE.map(([k]) => ({ key: k, value: form.elements[k].value.trim(), updated_at: new Date().toISOString() }));
         await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(body) });
-        say("Saved. The public site shows it on the next page load.", "good");
+        dirty = false; say("Profile saved. The site shows it on the next page load.", "good");
       } catch (err) { say("Could not save: " + err.message, "bad"); }
       save.disabled = false;
     });
     panel.append(form);
   }
 
-  // ---------- list editors (projects, events) ----------
+  // ---------- list editors (projects, skills, events) ----------
+  // ["key", "Label", "type", required?, "full"?]   type "heading" starts a new group of fields
   const TABLES = {
-    skills: {
-      title: "Skills", folder: "skills", label: (r) => r.name, sub: (r) => r.group_name + (r.published ? "" : " \u00b7 hidden"),
-      fields: [
-        ["name", "Skill (must match a project tag to be clickable)", "text", true], ["group_name", "Group (e.g. Languages, Frontend)", "text", true],
-        ["sort_order", "Order (smaller shows first; groups follow their first skill)", "number"], ["published", "Show on the site", "bool"],
-      ],
-      blank: { group_name: "Languages", sort_order: 100, published: true },
-    },
     projects: {
-      title: "Projects", folder: "projects", label: (r) => r.title, sub: (r) => r.category + " \u00b7 " + (r.published ? "published" : "hidden"),
+      title: "Project", plural: "projects", folder: "projects", label: (r) => r.title,
+      thumb: (r) => r.image_url, badge: (r) => r.category.toUpperCase(),
+      sub: (r) => (r.tags || []).join(", "),
       fields: [
+        ["_", "Basics", "heading"],
         ["title", "Title", "text", true], ["category", "Category", "select:web,ai"],
-        ["description", "Description", "textarea", true, "full"], ["proof", "Proof line (optional)", "text", false, "full"],
-        ["tags", "Tags (comma separated)", "tags", false, "full"],
+        ["description", "Description", "textarea", true, "full"], ["proof", "Proof line (optional, shown in italics)", "text", false, "full"],
+        ["_", "Tech", "heading"],
+        ["tags", "Tags, comma separated (they also link skills to this project)", "tags", false, "full"],
+        ["_", "Picture", "heading"],
         ["image_url", "Preview image", "image", false, "full"],
-        ["live_url", "Live link", "text"], ["github_url", "GitHub link", "text"], ["story_url", "Story page (e.g. story-briefready.html)", "text"],
+        ["_", "Links", "heading"],
+        ["live_url", "Live link", "text"], ["github_url", "GitHub link", "text"], ["story_url", "Story page (e.g. story-briefready.html)", "text", false, "full"],
+        ["_", "Display", "heading"],
         ["sort_order", "Order (smaller shows first)", "number"], ["published", "Show on the site", "bool"],
       ],
-      blank: { category: "web", tags: [], sort_order: 10, published: true },
+      blank: { category: "web", tags: [], sort_order: 1000, published: true },
+    },
+    skills: {
+      title: "Skill", plural: "skills", folder: "skills", label: (r) => r.name,
+      badge: (r) => r.group_name, sub: () => "",
+      fields: [
+        ["name", "Skill (match a project tag to make it clickable)", "text", true], ["group_name", "Group (e.g. Languages, Frontend)", "text", true],
+        ["sort_order", "Order (smaller shows first)", "number"], ["published", "Show on the site", "bool"],
+      ],
+      blank: { group_name: "Languages", sort_order: 1000, published: true },
     },
     events: {
-      title: "Hackathons & certificates", folder: "events", label: (r) => r.title, sub: (r) => r.kind + " \u00b7 " + r.date_label + (r.published ? "" : " \u00b7 hidden"),
+      title: "Hackathon or certificate", plural: "hackathons & certificates", folder: "events", label: (r) => r.title,
+      thumb: (r) => r.image_url, badge: (r) => r.kind, sub: (r) => r.date_label + (r.org ? " \u00b7 " + r.org : ""),
       fields: [
+        ["_", "Basics", "heading"],
         ["title", "Title", "text", true], ["kind", "Type", "select:hackathon,certificate"],
-        ["date_label", "Date (as shown, e.g. 17-20 DEC 2026)", "text", true], ["org", "Organiser / team", "text"],
-        ["description", "Description", "textarea", true, "full"], ["tags", "Tags (comma separated)", "tags", false, "full"],
-        ["image_url", "Certificate / card image (shown on the card)", "image", false, "full"],
+        ["date_label", "Date, as shown (e.g. 17-20 DEC 2026)", "text", true], ["org", "Organiser / team", "text"],
+        ["description", "Description", "textarea", true, "full"], ["tags", "Tags, comma separated", "tags", false, "full"],
+        ["_", "Pictures", "heading"],
+        ["image_url", "Card image (shown on the card)", "image", false, "full"],
         ["large_image_url", "Large image for the pop-up (optional, can be the same)", "image", false, "full"],
-        ["link_url", "Link (certificate PDF, project...)", "file", false, "full"], ["link_label", "Button text", "text"],
+        ["_", "Button", "heading"],
+        ["link_url", "Link (certificate PDF, project, ...)", "file", false, "full"], ["link_label", "Button text", "text"],
+        ["_", "Display", "heading"],
         ["sort_order", "Order (smaller shows first)", "number"], ["published", "Show on the site", "bool"],
       ],
-      blank: { kind: "certificate", tags: [], sort_order: 10, link_label: "View certificate", published: true },
+      blank: { kind: "certificate", tags: [], sort_order: 1000, link_label: "View certificate", published: true },
     },
   };
+
+  const previewUrl = (v) => (/^https?:/.test(v) ? v : "../" + v);
 
   async function listTab(panel, name) {
     const cfg = TABLES[name];
     const rows = await api("/rest/v1/" + name + "?select=*&order=sort_order.asc,created_at.asc");
-    const list = h("div", { class: "card" });
     const editor = h("div");
-    panel.append(h("button", { class: "btn", type: "button", onclick: () => edit(cfg.blank, null) }, "+ Add new"), list, editor);
+    const list = h("div", { class: "card list" });
+    panel.append(
+      h("div", { class: "listhead" }, h("h2", null, cfg.plural.charAt(0).toUpperCase() + cfg.plural.slice(1), h("small", null, " " + rows.length)),
+        h("button", { class: "btn sm", type: "button", onclick: () => edit(cfg.blank, null) }, "+ Add " + cfg.title.toLowerCase())),
+      editor, list);
     if (!rows.length) list.append(h("p", { class: "muted" }, "Nothing here yet."));
-    rows.forEach((r) => list.append(h("div", { class: "row" },
-      h("div", null, h("b", null, cfg.label(r)), h("small", null, cfg.sub(r))),
-      h("div", { class: "acts" },
-        h("button", { class: "btn ghost", type: "button", onclick: () => edit(r, r.id) }, "Edit"),
-        h("button", { class: "btn danger", type: "button", onclick: () => del(r) }, "Delete")))));
 
+    async function patch(id, body) {
+      await api("/rest/v1/" + name + "?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+    }
+    async function move(i, dir) {
+      const order = rows.slice(); const j = i + dir;
+      [order[i], order[j]] = [order[j], order[i]];
+      try {
+        await Promise.all(order.map((r, n) => (r.sort_order === (n + 1) * 10 ? null : patch(r.id, { sort_order: (n + 1) * 10 }))));
+        show(name);
+      } catch (e) { say("Could not reorder: " + e.message, "bad"); }
+    }
     async function del(r) {
       if (!confirm('Delete "' + cfg.label(r) + '"? This cannot be undone.')) return;
       try { await api("/rest/v1/" + name + "?id=eq." + encodeURIComponent(r.id), { method: "DELETE", headers: { Prefer: "return=minimal" } }); say("Deleted.", "good"); show(name); }
       catch (e) { say("Could not delete: " + e.message, "bad"); }
     }
 
+    rows.forEach((r, i) => {
+      const t = cfg.thumb && cfg.thumb(r);
+      list.append(h("div", { class: "item" + (r.published ? "" : " off") },
+        t ? h("img", { class: "item-img", alt: "", src: previewUrl(t) }) : "",
+        h("div", { class: "item-main" },
+          h("b", null, cfg.label(r), " ", h("span", { class: "pill" }, cfg.badge(r)), r.published ? "" : h("span", { class: "pill off" }, "hidden")),
+          cfg.sub(r) ? h("small", null, cfg.sub(r)) : ""),
+        h("div", { class: "acts" },
+          h("button", { class: "icon", type: "button", title: "Move up", disabled: i === 0 ? "" : false, onclick: () => move(i, -1) }, "\u2191"),
+          h("button", { class: "icon", type: "button", title: "Move down", disabled: i === rows.length - 1 ? "" : false, onclick: () => move(i, 1) }, "\u2193"),
+          h("button", { class: "btn ghost sm", type: "button", onclick: () => patch(r.id, { published: !r.published }).then(() => show(name)).catch((e) => say(e.message, "bad")) }, r.published ? "Hide" : "Show"),
+          h("button", { class: "btn ghost sm", type: "button", onclick: () => edit(r, r.id) }, "Edit"),
+          h("button", { class: "btn danger sm", type: "button", onclick: () => del(r) }, "Delete"))));
+    });
+
     function edit(row, id) {
       editor.replaceChildren();
-      const form = h("form", { class: "card grid" });
-      form.append(h("h2", { class: "full" }, id ? "Edit" : "Add new"));
+      const form = h("form", { class: "card editor" });
+      form.append(h("h2", null, (id ? "Edit " : "Add ") + cfg.title.toLowerCase()));
+      let grid = h("div", { class: "grid" });
+      form.append(grid);
       cfg.fields.forEach(([k, label, type, req, span]) => {
+        if (type === "heading") {
+          form.append(h("h3", { class: "grp" }, label)); grid = h("div", { class: "grid" }); form.append(grid); return;
+        }
         const wrap = h("div", { class: span || "" });
         const val = row[k] == null ? "" : row[k];
         if (type === "bool") {
@@ -202,44 +460,70 @@
           else if (type === "tags") { f = h("input", { id: "f-" + k, name: k }); f.value = (val || []).join(", "); }
           else if (type === "number") { f = h("input", { id: "f-" + k, name: k, type: "number" }); f.value = val; }
           else { f = h("input", { id: "f-" + k, name: k, required: req ? "" : false }); f.value = val; }
-          wrap.append(f);
           if (type === "image" || type === "file") {
-            const picker = h("input", { type: "file", accept: type === "image" ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,application/pdf" });
-            const status = h("span");
-            picker.addEventListener("change", async () => {
-              if (!picker.files[0]) return;
-              if (picker.files[0].size > 5 * 1024 * 1024) { status.textContent = "Max 5 MB."; return; }
-              status.textContent = "Uploading..."; picker.disabled = true;
-              try { f.value = await upload(picker.files[0], cfg.folder); status.textContent = "Uploaded."; f.dispatchEvent(new Event("input")); }
+            const picker = h("input", { type: "file", hidden: "", accept: type === "image" ? "image/jpeg,image/png,image/webp" : "image/jpeg,image/png,image/webp,application/pdf" });
+            const status = h("span", { class: "hint" });
+            const prev = h("div", { class: "media-prev small" });
+            const pickBtn = h("button", { class: "btn ghost sm", type: "button", onclick: () => picker.click() }, "Upload");
+            const draw = () => {
+              prev.replaceChildren(); const v = f.value.trim();
+              if (type === "image" && v) prev.append(h("img", { alt: "", src: previewUrl(v) }));
+              else prev.append(h("span", { class: "media-empty" }, v ? "File set" : "Nothing yet"));
+              prev.hidden = type === "file" && !v;
+            };
+            f.addEventListener("input", draw); draw();
+            const take = async (file) => {
+              
+              status.textContent = "Uploading..."; pickBtn.disabled = true;
+              try { f.value = await upload(file, cfg.folder); status.textContent = "Uploaded."; f.dispatchEvent(new Event("input", { bubbles: true })); }
               catch (e) { status.textContent = e.message; }
-              picker.disabled = false;
-            });
-            wrap.append(h("div", { class: "upl" }, "Or upload:", picker, status));
-            if (type === "image") {
-              const t = h("img", { class: "thumb", alt: "", hidden: "" });
-              const sync = () => { const v = f.value.trim(); if (v) { t.src = /^https?:/.test(v) ? v : "../" + v; t.hidden = false; } else t.hidden = true; };
-              f.addEventListener("input", sync); sync(); wrap.append(t);
-            }
-          }
+              pickBtn.disabled = false; picker.value = "";
+            };
+            picker.addEventListener("change", () => picker.files[0] && take(picker.files[0]));
+            dropOn(prev, take);
+            wrap.append(prev, f, h("div", { class: "media-acts" }, pickBtn, status, picker));
+          } else wrap.append(f);
         }
-        form.append(wrap);
+        grid.append(wrap);
       });
-      const save = h("button", { class: "btn full", type: "submit" }, "Save");
-      form.append(h("div", { class: "full" }, save, " ", h("button", { class: "btn ghost", type: "button", onclick: () => editor.replaceChildren() }, "Cancel")));
+      if (name !== "skills") {
+        const pv = h("div", { class: "pv" });
+        form.append(h("h3", { class: "grp" }, "Preview"), pv);
+        const render = () => {
+          const v = (k) => (form.elements[k] ? form.elements[k].value.trim() : "");
+          const img = v("image_url");
+          const tags = v("tags").split(",").map((s) => s.trim()).filter(Boolean);
+          const links = [v("live_url") && "Live \u2197", v("github_url") && "GitHub \u2197", v("story_url") && "Story \u2192", v("link_url") && (v("link_label") || "View") + " \u2197"].filter(Boolean);
+          pv.replaceChildren(h("div", { class: "pv-card" },
+            img ? h("img", { alt: "", src: previewUrl(img) }) : "",
+            h("div", null,
+              name === "events" ? h("small", { class: "pv-date" }, v("date_label")) : "",
+              h("h4", null, v("title") || "Title"),
+              name === "events" && v("org") ? h("small", null, v("org")) : "",
+              h("p", null, v("description") || "Description..."),
+              v("proof") ? h("p", { class: "pv-proof" }, v("proof")) : "",
+              h("div", { class: "pv-tags" }, tags.map((t) => h("span", null, t))),
+              h("div", { class: "pv-links" }, links.map((l) => h("span", null, l))))));
+        };
+        form.addEventListener("input", render); render();
+      }
+      const save = h("button", { class: "btn", type: "submit" }, "Save");
+      form.append(h("div", { class: "savebar" }, h("button", { class: "btn ghost", type: "button", onclick: () => { if (!dirty || confirm("Discard your unsaved changes?")) { dirty = false; editor.replaceChildren(); } } }, "Cancel"), save));
       form.addEventListener("submit", async (e) => {
         e.preventDefault(); save.disabled = true;
         const body = {};
         cfg.fields.forEach(([k, , type]) => {
+          if (type === "heading") return;
           const f = form.elements[k];
           if (type === "bool") body[k] = f.checked;
           else if (type === "tags") body[k] = f.value.split(",").map((s) => s.trim()).filter(Boolean);
           else if (type === "number") body[k] = parseInt(f.value, 10) || 0;
-          else { const v = f.value.trim(); body[k] = v === "" && !["title", "description", "date_label", "name", "group_name"].includes(k) && !["link_label"].includes(k) ? null : v; }
+          else { const v = f.value.trim(); body[k] = v === "" && !["title", "description", "date_label", "name", "group_name", "link_label"].includes(k) ? null : v; }
         });
         try {
-          if (id) await api("/rest/v1/" + name + "?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+          if (id) await patch(id, body);
           else await api("/rest/v1/" + name, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
-          say("Saved. The public site shows it on the next page load.", "good"); show(name);
+          dirty = false; say("Saved. The site shows it on the next page load.", "good"); show(name);
         } catch (err) { say("Could not save: " + err.message, "bad"); save.disabled = false; }
       });
       editor.append(form);
@@ -247,11 +531,149 @@
     }
   }
 
+  // ---------- messages from the contact form ----------
+  async function refreshBadge() {
+    try {
+      const unread = await api("/rest/v1/messages?select=id&read=eq.false");
+      const b = document.querySelector('#tabs [data-tab="messages"]');
+      b.textContent = unread.length ? "Messages (" + unread.length + ")" : "Messages";
+    } catch (e) {}
+  }
+  async function messagesTab(panel) {
+    const rows = await api("/rest/v1/messages?select=*&order=created_at.desc");
+    const list = h("div", { class: "card list" });
+    panel.append(h("div", { class: "listhead" }, h("h2", null, "Messages", h("small", null, " " + rows.length))), list);
+    if (!rows.length) list.append(h("p", { class: "muted" }, "No messages yet. Messages sent through the contact form appear here (they are also emailed to you)."));
+    rows.forEach((r) => list.append(h("div", { class: "msgrow" + (r.read ? "" : " unread") },
+      h("div", { class: "item-main" },
+        h("b", null, r.name, " ", h("span", { class: "pill" }, new Date(r.created_at).toLocaleString()), r.read ? "" : h("span", { class: "pill new" }, "new")),
+        h("small", null, h("a", { href: "mailto:" + r.email + "?subject=" + encodeURIComponent("Re: your message") }, r.email)),
+        h("p", { class: "msgtext" }, r.message)),
+      h("div", { class: "acts" },
+        h("button", { class: "btn ghost sm", type: "button", onclick: async () => { try { await api("/rest/v1/messages?id=eq." + r.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ read: !r.read }) }); show("messages"); } catch (e) { say(e.message, "bad"); } } }, r.read ? "Mark unread" : "Mark read"),
+        h("button", { class: "btn danger sm", type: "button", onclick: async () => { if (!confirm("Delete this message?")) return; try { await api("/rest/v1/messages?id=eq." + r.id, { method: "DELETE", headers: { Prefer: "return=minimal" } }); show("messages"); } catch (e) { say(e.message, "bad"); } } }, "Delete")))));
+    refreshBadge();
+  }
+
+  // ---------- backup: everything as one JSON file ----------
+  async function backup() {
+    try {
+      const out = { exported_at: new Date().toISOString() };
+      for (const t of ["site_content", "projects", "skills", "events", "messages"]) out[t] = await api("/rest/v1/" + t + "?select=*");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+      const link = h("a", { href: url, download: "portfolio-backup-" + new Date().toISOString().slice(0, 10) + ".json" });
+      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      say("Backup downloaded.", "good");
+    } catch (e) { say("Backup failed: " + e.message, "bad"); }
+  }
+
+  // ---------- resume builder ----------
+  // Saved as one JSON text in site_content (key resume_json). resume.html draws it.
+  const RESUME_TOP = [
+    ["name", "Name"], ["headline", "Line under your name"], ["place", "Place"], ["email", "Email"],
+    ["phone", "Phone", "Anyone on the internet can see it, so it is safer to leave it empty."],
+    ["degree", "Degree"], ["college", "College"], ["years", "College years", "For example: 2025 \u2013 2029"], ["cgpa", "CGPA", "For example: CGPA 8.5 / 10"],
+  ];
+  const RESUME_LISTS = [
+    ["experience", "Experience", "Add job", "role", "Job", [["role", "Role"], ["org", "Company or place"], ["dates", "Dates"], ["details", "What you did (one point per line)", "area"]]],
+    ["projects", "Projects", "Add project", "title", "Project", [["title", "Project name"], ["dates", "Dates"], ["sub", "Team, tech or one-line summary"], ["link", "Link (https://...)"], ["details", "What it does (one point per line)", "area"]]],
+    ["skills", "Skills", "Add line", "label", "Skill line", [["label", "Heading (e.g. Languages)"], ["items", "Items, comma separated"]]],
+    ["events", "Hackathons and events", "Add event", "title", "Event", [["title", "Event"], ["date", "Date"], ["details", "Details (one point per line)", "area"]]],
+  ];
+
+  async function resumeFromSite() {
+    const [content, projects, skills, events] = await Promise.all([
+      api("/rest/v1/site_content?select=key,value"),
+      api("/rest/v1/projects?select=*&published=eq.true&order=sort_order.asc"),
+      api("/rest/v1/skills?select=*&published=eq.true&order=sort_order.asc"),
+      api("/rest/v1/events?select=*&published=eq.true&order=sort_order.asc"),
+    ]);
+    const c = {}; content.forEach((r) => (c[r.key] = r.value));
+    const groups = new Map();
+    skills.forEach((s) => { if (!groups.has(s.group_name)) groups.set(s.group_name, []); groups.get(s.group_name).push(s.name); });
+    return {
+      name: "Siddhartha Kandula", headline: "B.Tech Computer Science student looking for an internship", place: "Chennai, India",
+      email: c.contact_email || "", phone: "", degree: "B.Tech, Computer Science and Engineering (2nd year)",
+      college: c.fact_2_value || "Amrita Vishwa Vidyapeetham, Chennai", years: "", cgpa: "",
+      experience: [],
+      projects: projects.map((p) => ({ title: p.title, dates: "", sub: (p.tags || []).join(", "), link: p.live_url || p.github_url || "", details: [p.description, p.proof].filter(Boolean).join("\n") })),
+      skills: [...groups].map(([label, items]) => ({ label, items: items.join(", ") })),
+      events: events.map((e) => ({ title: e.title, date: e.date_label, details: e.description })),
+    };
+  }
+
+  async function resumeTab(panel) {
+    const rows = await api("/rest/v1/site_content?select=value&key=eq.resume_json");
+    let data = null;
+    try { data = rows[0] && JSON.parse(rows[0].value); } catch (e) {}
+    const fromSite = !data;
+    if (!data) data = await resumeFromSite();
+
+    const form = h("form");
+    form.append(h("div", { class: "listhead" }, h("h2", null, "Resume"),
+      h("a", { class: "btn ghost sm", href: "../resume.html", target: "_blank", rel: "noopener" }, "Open resume page \u2197")));
+    form.append(h("p", { class: "hint intro" }, fromSite
+      ? "Nothing saved yet, so this is filled in from your site. Check it, then press Save. Everything here is public. Empty boxes don't show on the page."
+      : "Everything here is public. Empty boxes don't show on the page."));
+
+    const top = h("section", { class: "card" }, h("h2", null, "About you"));
+    const grid = h("div", { class: "grid" });
+    RESUME_TOP.forEach(([k, label, hint]) => {
+      const f = h("input", { id: "r-" + k, "data-top": k }); f.value = data[k] || "";
+      grid.append(h("div", { class: k === "headline" ? "full" : "" }, h("label", { for: "r-" + k }, label), f, hint ? h("small", { class: "hint" }, hint) : ""));
+    });
+    top.append(grid); form.append(top);
+
+    const lists = {};
+    RESUME_LISTS.forEach(([key, title, addLabel, sumKey, noun, fields]) => {
+      const box = h("div", { class: "rlist" });
+      function addItem(v, open) {
+        const sum = h("span", null, v[sumKey] || "New " + noun.toLowerCase());
+        const it = h("details", { class: "ritem" }, h("summary", null, sum));
+        if (open) it.open = true;
+        fields.forEach(([k, label, kind]) => {
+          const f = h(kind === "area" ? "textarea" : "input", { "data-f": k }); f.value = v[k] || "";
+          if (k === sumKey) f.addEventListener("input", () => { sum.textContent = f.value.trim() || "New " + noun.toLowerCase(); });
+          it.append(h("label", null, label), f);
+        });
+        const move = (dir) => { const sib = dir < 0 ? it.previousElementSibling : it.nextElementSibling; if (sib) { dir < 0 ? box.insertBefore(it, sib) : box.insertBefore(sib, it); markDirty(); } };
+        it.append(h("div", { class: "media-acts ritem-acts" },
+          h("button", { class: "icon", type: "button", title: "Move up", onclick: () => move(-1) }, "\u2191"),
+          h("button", { class: "icon", type: "button", title: "Move down", onclick: () => move(1) }, "\u2193"),
+          h("button", { class: "btn danger sm", type: "button", onclick: () => { it.remove(); markDirty(); } }, "Remove")));
+        box.append(it);
+      }
+      (data[key] || []).forEach((v) => addItem(v, false));
+      lists[key] = { box, fields };
+      form.append(h("section", { class: "card" }, h("h2", null, title), box,
+        h("button", { class: "btn ghost sm", type: "button", onclick: () => { addItem({}, true); markDirty(); } }, "+ " + addLabel)));
+    });
+
+    const save = h("button", { class: "btn", type: "submit" }, "Save resume");
+    form.append(h("div", { class: "savebar" }, save));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault(); save.disabled = true;
+      const out = {};
+      form.querySelectorAll("[data-top]").forEach((f) => (out[f.dataset.top] = f.value.trim()));
+      for (const key in lists) {
+        out[key] = [...lists[key].box.children].map((it) => {
+          const o = {}; lists[key].fields.forEach(([k]) => (o[k] = it.querySelector('[data-f="' + k + '"]').value.trim())); return o;
+        }).filter((o) => Object.values(o).some(Boolean));
+      }
+      try {
+        await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "resume_json", value: JSON.stringify(out), updated_at: new Date().toISOString() }]) });
+        dirty = false; say("Resume saved. Open the resume page to see it.", "good");
+      } catch (err) { say("Could not save: " + err.message, "bad"); }
+      save.disabled = false;
+    });
+    panel.append(form);
+  }
+
   // ---------- tabs ----------
   async function show(tab) {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    const panel = $("panel"); panel.replaceChildren();
-    try { if (tab === "profile") await profileTab(panel); else await listTab(panel, tab); }
+    const panel = $("panel"); panel.replaceChildren(); dirty = false;
+    try { if (tab === "profile") await profileTab(panel); else if (tab === "messages") await messagesTab(panel); else if (tab === "resume") await resumeTab(panel); else await listTab(panel, tab); }
     catch (e) { say("Could not load: " + e.message, "bad"); }
   }
 
@@ -261,7 +683,7 @@
     try { ok = (await api("/rest/v1/rpc/is_admin", { method: "POST", body: "{}" })) === true; } catch (e) { saveSession(null); }
     if (!ok) { if (session) { saveSession(null); } $("login").hidden = false; say("This account is not an admin.", "bad", "login-msg"); return; }
     $("app").hidden = false; $("who").hidden = false; $("who-email").textContent = session.email || "";
-    show("profile");
+    show("profile"); refreshBadge();
   }
 
   $("login-form").addEventListener("submit", async (e) => {
@@ -277,14 +699,21 @@
     } catch (err) { say(err.message, "bad", "login-msg"); }
   });
   // Log out ends the session on the server too, so a copied token stops working.
+  // "Save changes" in the top bar submits whichever form is open (profile or an item editor)
+  function openForm() { return document.querySelector("#panel form.editor") || document.querySelector("#panel form"); }
+  new MutationObserver(() => { $("save-top").hidden = !openForm(); }).observe($("panel"), { childList: true, subtree: true });
+  $("save-top").addEventListener("click", () => { const f = openForm(); if (f) f.requestSubmit(); });
   $("logout").addEventListener("click", async () => {
     try { if (session) await fetch(BASE + "/auth/v1/logout?scope=global", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + session.access_token } }); } catch (e) {}
-    saveSession(null); location.reload();
+    dirty = false; saveSession(null); location.reload();
   });
   // Sign out automatically after 30 minutes without activity.
   let idle; const bump = () => { clearTimeout(idle); idle = setTimeout(() => { if (session) $("logout").click(); }, 30 * 60 * 1000); };
   ["click", "keydown", "input"].forEach((ev) => document.addEventListener(ev, bump)); bump();
-  $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) { say(""); show(b.dataset.tab); } });
+  $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) { if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return; say(""); show(b.dataset.tab); } });
+  $("backup").addEventListener("click", backup);
+  document.addEventListener("input", markDirtyIfPanel, true); document.addEventListener("change", markDirtyIfPanel, true);
+  function markDirtyIfPanel(e) { if (e.target.closest && e.target.closest("#panel form")) markDirty(); }
 
   if (session) start();
 })();

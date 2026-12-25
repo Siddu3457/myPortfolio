@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex" />
+<!-- This page runs inside a sandboxed iframe of the admin page (no access to the admin login).
+     It only receives a picture, removes the background in the browser and sends the picture back. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; connect-src https://cdn.jsdelivr.net https://staticimgly.com blob: data:; worker-src blob:; img-src blob: data:" />
+<title>Background remover</title>
+</head>
+<body>
+<script type="module">
+  // Pinned versions. AI model runs locally in the browser (about 40 MB, downloaded the first time).
+  import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm";
+  const config = {
+    publicPath: "https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",
+    model: "isnet_fp16",
+    output: { format: "image/png" },
+  };
+  addEventListener("message", async (e) => {
+    if (e.source !== parent || !e.data) return;
+    const { id, blob } = e.data;
+    try { parent.postMessage({ id, blob: await removeBackground(blob, config) }, "*"); }
+    catch (err) { parent.postMessage({ id, error: String((err && err.message) || err) }, "*"); }
+  });
+  parent.postMessage({ ready: true }, "*");
+</script>
+</body>
+</html>

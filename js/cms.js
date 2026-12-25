@@ -7,6 +7,8 @@
   const URL_BASE = "https://phzxyzylvefrdycdhavo.supabase.co";
   const KEY = "sb_publishable_h5OsFasspScahY5VMnh-9A_Gp3gwAxW";
 
+  window.SITE_SB = { url: URL_BASE, key: KEY }; // used by contact.js and resume.js
+
   async function get(table, query) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 6000);
@@ -156,24 +158,43 @@
     // photo and resume (uploaded in the admin page)
     const photo = document.querySelector(".hero .photo");
     if (photo && safe(c.photo_url)) photo.src = c.photo_url;
-    if (safe(c.resume_url)) {
-      document.querySelectorAll("#resume-link, .socials a").forEach((a) => {
-        if (a.id === "resume-link" || a.textContent.trim().toLowerCase().startsWith("resume")) {
-          a.href = c.resume_url; a.target = "_blank"; a.rel = "noopener";
-        }
-      });
-    }
+    // Resume buttons keep pointing to resume.html, which shows the resume built in the admin page (or the PDF).
 
     const mail = document.querySelector(".contact-info .mail");
     if (mail && /^[^\s@<>"]+@[^\s@<>"]+$/.test(c.contact_email || "")) {
       mail.href = "mailto:" + c.contact_email;
       mail.textContent = c.contact_email;
     }
+    // menu words and section titles
+    ["about", "projects", "skills", "activity", "hackathons", "contact"].forEach((id) => {
+      const a = document.querySelector('#main-nav a[href="#' + id + '"]');
+      if (a && c["nav_" + id]) a.textContent = c["nav_" + id];
+    });
+    ["projects", "skills", "activity", "hackathons"].forEach((id) => setText("#" + id + " .section-head h2", c["title_" + id]));
+
+    // accounts used by the Code activity section (activity.js reads them on the next load)
+    const okUser = (u) => /^[A-Za-z0-9_.-]{1,39}$/.test(u || "");
+    const cfg = {
+      github_user: okUser(c.github_user) ? c.github_user : "",
+      leetcode_user: okUser(c.leetcode_user) ? c.leetcode_user : "",
+      hide_repos: c.github_hide_repos ? c.github_hide_repos.split(",").map((s) => s.trim()).filter(Boolean) : null,
+    };
+    try { localStorage.setItem("site_cfg", JSON.stringify(cfg)); } catch (e) {}
+    const used = window.ACTIVITY_USERS;
+    if (used && ((cfg.github_user && cfg.github_user !== used.github) || (cfg.leetcode_user && cfg.leetcode_user !== used.leetcode)) && !sessionStorage.getItem("cfg-reloaded")) {
+      sessionStorage.setItem("cfg-reloaded", "1");
+      location.reload();
+    }
+
     const urls = { github: c.github_url, linkedin: c.linkedin_url, leetcode: c.leetcode_url };
     document.querySelectorAll(".hero-links a, .socials a").forEach((a) => {
       const name = a.textContent.trim().toLowerCase();
       for (const k in urls) if (name.startsWith(k) && safe(urls[k])) a.href = urls[k];
     });
+    const lcLink = document.getElementById("lc-link");
+    if (lcLink && safe(c.leetcode_url)) lcLink.href = c.leetcode_url;
+    const ghLink = document.querySelector("#github-card .stat-link");
+    if (ghLink && safe(c.github_url)) ghLink.href = c.github_url;
   }
 
   async function run() {
