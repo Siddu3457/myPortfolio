@@ -4,47 +4,74 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fog Mode | Siddu</title>
+  <meta name="description" content="The story behind Fog Mode, a team project that protects train connections." />
+  <link rel="canonical" href="https://siddu77.cv/story-fogmode.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://siddu77.cv/story-fogmode.html" />
+  <meta property="og:title" content="Fog Mode | Siddu" />
+  <meta property="og:description" content="The story behind Fog Mode, a team project that protects train connections." />
+  <meta property="og:image" content="https://siddu77.cv/images/projects/fogmode.jpg" />
+  <meta property="og:image:width" content="960" />
+  <meta property="og:image:height" content="600" />
+  <meta property="og:image:alt" content="Fog Mode website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2307110b%27/%3E%3Ctext x=%276%27 y=%2723%27 font-family=%27sans-serif%27 font-size=%2720%27 font-weight=%27700%27 fill=%27%23c6f56b%27%3ES.%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
   <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
-  <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/hero.css" />
-  <link rel="stylesheet" href="css/sections.css" />
-  <link rel="stylesheet" href="css/projects.css" />
-  <link rel="stylesheet" href="css/skills.css" />
-  <link rel="stylesheet" href="css/activity.css" />
-  <link rel="stylesheet" href="css/contact.css" />
-  <link rel="stylesheet" href="css/story.css" />
-  <link rel="stylesheet" href="css/search.css" />
-  <link rel="stylesheet" href="css/effects.css" />
-  <link rel="stylesheet" href="css/light-theme.css" />
-  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/base.css?v=11" />
+  <link rel="stylesheet" href="css/hero.css?v=11" />
+  <link rel="stylesheet" href="css/sections.css?v=11" />
+  <link rel="stylesheet" href="css/projects.css?v=11" />
+  <link rel="stylesheet" href="css/skills.css?v=11" />
+  <link rel="stylesheet" href="css/activity.css?v=11" />
+  <link rel="stylesheet" href="css/contact.css?v=11" />
+  <link rel="stylesheet" href="css/story.css?v=11" />
+  <link rel="stylesheet" href="css/search.css?v=11" />
+  <link rel="stylesheet" href="css/effects.css?v=11" />
+  <link rel="stylesheet" href="css/extras.css?v=11" />
+  <link rel="stylesheet" href="css/light-theme.css?v=11" />
+  <link rel="stylesheet" href="css/responsive.css?v=11" />
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="navbar">
     <a href="index.html" class="logo">SIDDU<span>.</span></a>
     <nav class="nav-links"><a href="index.html#projects">&larr; Back to projects</a></nav>
+    <div class="nav-tools">
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch light or dark theme" title="Light / dark">
+        <svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+      </button>
+    </div>
   </header>
-  <main class="story">
+  <main class="story" id="main" tabindex="-1">
     <section class="box story-hero">
       <div class="story-intro">
         <span class="pill">Project story</span>
         <h1>Fog Mode</h1>
         <p class="story-tag">Will I make my next train?</p>
         <p class="story-note">Team project. The online demo uses simulated trains.</p>
-        <ul class="tags"><li>React</li><li>TypeScript</li><li>Python</li><li>AWS</li></ul>
-        <div class="project-links"><a href="https://a4uvx1glb0.execute-api.ap-south-1.amazonaws.com/" target="_blank" rel="noopener">Live &#8599;</a><a href="https://github.com/Dinakaran-S/fog-mode" target="_blank" rel="noopener">Code &#8599;</a></div>
+        <ul class="tags"><li>React</li><li>TypeScript</li><li>HTML</li><li>CSS</li><li>Python</li><li>AWS</li></ul>
+        <div class="project-links"><a href="https://a4uvx1glb0.execute-api.ap-south-1.amazonaws.com/" target="_blank" rel="noopener">Live &#8599;</a><a href="https://github.com/Dinakaran-S/fog-mode" target="_blank" rel="noopener">GitHub &#8599;</a></div>
       </div>
-      <img class="story-shot" src="images/projects/fogmode.jpg" alt="Fog Mode preview" />
+      <img class="story-shot" src="images/projects/fogmode.webp" alt="Fog Mode preview" />
     </section>
     <section class="box story-block"><h2>The problem</h2><p>Your trip needs two trains and the first one is late. Will you still catch the second? Train updates are patchy and platform changes vary.</p></section>
     <section class="box story-block"><h2>What it does</h2><ul class="story-list"><li>Finds every direct and one-change route and watches the safest connection.</li><li>Says when a connection is at risk, how confident it is and which train to take instead.</li><li>Reads live Boston commuter rail data when run locally.</li><li>Adds extra change time for luggage, slow walking or step-free travel, and works in Hindi.</li></ul></section>
     <section class="box story-block"><h2>The idea behind it</h2><ul class="story-list"><li>Missing data is treated as uncertainty, not as "on time".</li><li>A platform change is modelled as a range, typical and busy.</li><li>Alerts follow one rule: bad news fast, good news confirmed.</li></ul></section>
+    <nav class="story-pager" aria-label="Other project stories">
+      <a class="box" href="story-briefready.html"><small>&larr; Previous story</small><b>BriefReady</b></a>
+      <a class="box" href="story-sentry.html"><small>Next story &rarr;</small><b>Sentry</b></a>
+    </nav>
+
     <footer class="footer">
-      <span>&copy; 2026 Siddu. All rights reserved.</span>
+      <span>&copy; 2026 Siddhartha Kandula. All rights reserved.</span>
       <a href="index.html#projects">Back to projects &uarr;</a>
     </footer>
   </main>
+  <script src="js/theme.js?v=11"></script>
+  <script src="js/scroll.js?v=11"></script>
 </body>
 </html>

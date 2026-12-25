@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://siddu77.cv/sitemap.xml

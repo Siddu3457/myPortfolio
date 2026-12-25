@@ -27,6 +27,14 @@ document.querySelectorAll(".skill-group").forEach((group) => {
     });
   }
 
-  buttons.forEach((button) => button.addEventListener("click", () => pick(button)));
-  pick(buttons[0]); // show the first skill when the page opens
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => pick(button));
+    // a skill no project uses yet is a plain label, not a button
+    const name = button.textContent.trim().toLowerCase();
+    button.disabled = ![...projects].some((project) =>
+      [...project.querySelectorAll(".tags li")].some((li) => li.textContent.trim().toLowerCase() === name)
+    );
+  });
+  const first = [...buttons].find((button) => !button.disabled);
+  if (first) pick(first); // show one skill when the page opens
 });

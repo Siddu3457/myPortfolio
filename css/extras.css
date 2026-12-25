@@ -1,0 +1,62 @@
+/* ---------- Extras: progress line, current section, viewer, keyboard help ---------- */
+.skip-link {position:fixed;left:1rem;top:-4rem;z-index:200;padding:.6rem 1rem;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700}
+.skip-link:focus {top:1rem}
+main:focus {outline:none}
+:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.progress {position:fixed;left:0;top:0;z-index:50;width:100%;height:3px;background:var(--accent);transform-origin:left;scale:0 1;pointer-events:none}
+.navbar nav a[aria-current] {color:var(--accent)}
+.navbar nav a[aria-current]::after {content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--accent);scale:1 1}
+.navbar nav {gap:clamp(.9rem,2.2vw,2.4rem)}
+.navbar nav a {position:relative}
+.to-top {position:fixed;right:1.1rem;bottom:1.1rem;z-index:40;background:var(--ring);font-size:1.1rem;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.to-top.show {opacity:1;visibility:visible}
+.spot {position:relative;isolation:isolate}
+.spot::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(280px circle at var(--x,50%) var(--y,50%),rgba(198,245,107,.1),transparent 70%);opacity:0;transition:opacity .25s}
+.spot:hover::after {opacity:1}
+.viewer {margin:auto;width:min(960px,94vw);max-height:92vh;padding:1rem;border:1px solid var(--line);border-radius:20px;background:var(--ring);color:var(--text)}
+.viewer[open] {display:grid;gap:.8rem;justify-items:center}
+.viewer::backdrop {background:rgba(0,0,0,.75);backdrop-filter:blur(4px)}
+.viewer form {justify-self:end}
+.viewer img {max-width:100%;max-height:68vh;border-radius:12px}
+.story-pager {display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.story-pager .box {display:grid;gap:.2rem;padding:1rem 1.25rem}
+.story-pager .box:last-child {text-align:right}
+.story-pager small {color:var(--soft)}
+.story-pager b {font-family:var(--font-display);font-weight:400;font-size:1.15rem}
+.story-pager .box:hover {border-color:var(--accent)}
+@media (min-width:1021px) and (max-width:1180px) { .nav-tools .talk {display:none} }
+@media (max-width:820px) { .to-top {right:.7rem;bottom:.7rem} .navbar nav a[aria-current]::after {display:none} }
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after {animation:none !important;transition:none !important}
+  html {scroll-behavior:auto}
+  .enter-wait {opacity:1}
+}
+
+/* story pages keep their "Back to projects" link on small screens */
+.navbar nav.nav-links {display:flex;position:static;flex-direction:row;padding:0;background:none;border:0}
+.proof {margin-top:.6rem;padding-left:.8rem;border-left:2px solid var(--accent);font-size:.92rem;color:var(--soft)}
+.skill:disabled {cursor:default;border-style:dashed;translate:none !important;box-shadow:none !important}
+.stat-note:empty {display:none}
+.contact-form input, .contact-form textarea {border:1px solid rgba(var(--tint),.42);border-radius:10px;padding:.7rem .85rem;background:rgba(var(--tint),.04)}
+@media (max-width:560px) { .navbar nav.nav-links a {font-size:.82rem} }
+@media (max-width:480px) {
+  .facts {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:.6rem}
+  .facts div {padding:.8rem;overflow-wrap:anywhere}
+  .facts dd {font-size:.9rem}
+  .project .tags {gap:.35rem}
+  .project .tags li {font-size:.72rem;padding:.2rem .6rem}
+  .project {grid-template-columns:minmax(0,1fr) !important}
+  .project > * {min-width:0}
+  .project .project-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .project .project-links a {padding:.55rem .2rem;font-size:.8rem;text-align:center;white-space:nowrap}
+  .hello {letter-spacing:.12em}
+}
+@media print {
+  .enter-wait {opacity:1 !important}
+  .entering, .hero *, .hero-stats, .code-card span {animation:none !important}
+  .progress, .to-top, .skip-link, .viewer, .navbar {display:none !important}
+  .project, .event, .stat-card, .skill-group, .edu-row, .contact-form {break-inside:avoid}
+}
+
+/* Story pages: the footer lines up with the cards above it */
+.story .footer { margin-inline: 0; }

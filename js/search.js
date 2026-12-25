@@ -9,10 +9,10 @@ function searchItems() {
   const add = (selector, type, title) => {
     document.querySelectorAll(selector).forEach((el) => {
       const name = title(el);
-      if (name) items.push({ el, type, name: name.trim(), text: el.textContent.toLowerCase() });
+      if (name) items.push({ el, type, name: name.trim(), text: el.textContent.toLowerCase(), keys: el.dataset.search || "" });
     });
   };
-  add("main section[id]", "Section", (el) => el.querySelector("h2")?.textContent);
+  add("main section[id]", "Section", (el) => el.id === "contact" ? "Contact and resume" : el.querySelector("h2")?.textContent);
   add(".project", "Project", (el) => el.querySelector("h3")?.textContent);
   add(".skill", "Skill", (el) => el.textContent);
   add(".event", "Hackathon", (el) => el.querySelector("h3")?.textContent);
@@ -34,7 +34,7 @@ function goTo(item) {
 function showResults() {
   const q = searchInput.value.trim().toLowerCase();
   let found = searchItems().filter((item) =>
-    q ? item.name.toLowerCase().includes(q) || (item.type !== "Section" && item.text.includes(q)) : item.type === "Section"
+    q ? item.name.toLowerCase().includes(q) || item.keys.includes(q) || (item.type !== "Section" && item.text.includes(q)) : item.type === "Section"
   );
   // a match in the name comes first
   found.sort((a, b) => b.name.toLowerCase().includes(q) - a.name.toLowerCase().includes(q));
@@ -60,13 +60,28 @@ function showResults() {
   });
 }
 
+// While the search is open, the page behind it can't be tabbed into.
+function lockPage(locked) {
+  document.querySelectorAll("body > header, body > main, body > footer, body > .skip-link, body > .to-top")
+    .forEach((el) => { el.inert = locked; });
+}
+
+let beforeSearch = null; // where the keyboard was, to return to it
 function openSearch() {
+  if (searchBox.hidden) beforeSearch = document.activeElement;
   searchBox.hidden = false;
+  lockPage(true);
   searchInput.value = "";
   showResults();
   searchInput.focus();
 }
-function closeSearch() { searchBox.hidden = true; }
+function closeSearch() {
+  if (searchBox.hidden) return;
+  searchBox.hidden = true;
+  lockPage(false);
+  const back = beforeSearch && beforeSearch !== document.body ? beforeSearch : document.getElementById("search-open");
+  back.focus({ preventScroll: true });
+}
 
 document.getElementById("search-open").addEventListener("click", openSearch);
 searchInput.addEventListener("input", showResults);

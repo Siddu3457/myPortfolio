@@ -80,3 +80,5 @@
 .gh-break li {display:flex;justify-content:space-between;gap:1rem;font-size:.85rem}
 .gh-break li b {color:var(--accent)}
 .gh-break p {margin-top:.6rem;color:var(--dim);font-size:.72rem}
+.lc-legend li {color:var(--soft)}
+.gh-summary > span, .repo-list small {color:var(--soft)}

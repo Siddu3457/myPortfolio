@@ -133,12 +133,15 @@ document.getElementById("gh-summary").addEventListener("focus", loadBreakdown);
 // The free LeetCode service limits how often you can ask it, so keep the last
 // good answer in the browser. It is reused for an hour, and also shown if the
 // service fails later.
+// give up on a slow service after 8 seconds
+const patience = () => (AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : undefined);
+
 async function cachedJson(url, isGood) {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(url)); } catch (e) {}
   if (saved && Date.now() - saved.time < 60 * 60 * 1000) return saved.data;
   try {
-    const data = await (await fetch(url)).json();
+    const data = await (await fetch(url, patience())).json();
     if (!isGood(data)) throw new Error("unexpected answer");
     try { localStorage.setItem(url, JSON.stringify({ time: Date.now(), data })); } catch (e) {}
     return data;
@@ -207,6 +210,7 @@ async function loadLeetcode() {
       (d) => typeof d.totalSolved === "number" && Boolean(d.submissionCalendar)
     );
     showRing(data);
+    note.textContent = "";
 
     const raw = typeof data.submissionCalendar === "string" ? JSON.parse(data.submissionCalendar) : data.submissionCalendar;
     const counts = {};
@@ -215,7 +219,7 @@ async function loadLeetcode() {
     });
     document.getElementById("lc-total-sub").textContent = drawHeatmap(document.getElementById("lc-map"), counts);
   } catch (error) {
-    note.textContent = "LeetCode is busy right now. Try again in a while.";
+    note.textContent = "LeetCode did not answer. The profile link below still works.";
   }
 }
 
@@ -224,15 +228,17 @@ async function loadLeetcode() {
 async function loadGithubGraph() {
   const note = document.getElementById("gh-note");
   try {
-    const data = await (
-      await fetch("https://github-contributions-api.jogruber.de/v4/" + GITHUB_USER + "?y=last")
-    ).json();
+    const data = await cachedJson(
+      "https://github-contributions-api.jogruber.de/v4/" + GITHUB_USER + "?y=last",
+      (d) => Array.isArray(d.contributions)
+    );
     const counts = {};
     data.contributions.forEach((c) => { counts[c.date] = c.count; });
     const total = drawHeatmap(document.getElementById("gh-map"), counts, "contribution");
     document.getElementById("gh-total").textContent = total;
+    note.textContent = "";
   } catch (error) {
-    note.textContent = "Commit graph is unavailable right now.";
+    note.textContent = "GitHub did not answer. The profile link below still works.";
   }
 }
 
