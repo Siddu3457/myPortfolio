@@ -21,29 +21,22 @@
 /* no hover effect on the photo */
 .photo-frame:hover { translate: none; rotate: none; }
 
-/* a ground line across the whole hero; the portrait stands on it. Photo is fixed in place (no float, no hover movement) */
-.photo-frame { align-self: end; margin-bottom: 0; }
-.photo-frame::after {
-  content: ""; position: absolute; z-index: 0; pointer-events: none;
-  left: -100vw; right: -100vw; bottom: -6%; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(198,245,107,.55) 12%, rgba(198,245,107,.55) 88%, transparent);
-  box-shadow: 0 0 18px rgba(198,245,107,.35);
+/* full circle like before. The portrait is solid inside the circle (so the circle's edge never shows through him)
+   and only fades out below the circle, into a glowing line that runs across the hero. No float, no hover movement. */
+.photo-frame, .photo-frame.has-photo {
+  align-self: end; margin-bottom: 0;
+  box-shadow: 0 0 0 12px rgba(198, 245, 107, 0.07);
 }
 .photo-frame, .photo-frame:hover, .photo-frame .photo { transition: none; }
-
-/* polish: soft glow rising from the line, contact shadow and a faint floor below it */
-.photo-frame::before { z-index: 0; }
-.photo-frame .photo { z-index: 1; }
-.photo-frame::after {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(198,245,107,.25) 10%, rgba(198,245,107,.75) 50%, rgba(198,245,107,.25) 90%, transparent);
-  box-shadow: 0 0 22px rgba(198,245,107,.4), 0 -26px 60px rgba(198,245,107,.12), 0 40px 80px rgba(198,245,107,.07);
-}
-.photo-frame { --floor: 1; }
-.photo-frame .photo { filter: drop-shadow(0 18px 24px rgba(0,0,0,.35)) drop-shadow(0 0 1px rgba(198,245,107,.5)); }
-
-/* fade the bottom of the portrait into the line */
+.photo-frame::before { border: 1px solid var(--line); }
 .photo-frame.has-photo .photo {
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  bottom: -10%; width: 104%; filter: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 90%, transparent 100%);
+}
+.photo-frame::after {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  left: -100vw; right: -100vw; bottom: -10%; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(198,245,107,.25) 10%, rgba(198,245,107,.75) 50%, rgba(198,245,107,.25) 90%, transparent);
+  box-shadow: 0 0 22px rgba(198,245,107,.4), 0 -26px 60px rgba(198,245,107,.12);
 }
