@@ -1,5 +1,5 @@
 // ---------- Search ----------
-// Looks through section titles, projects, skills, hackathons and education.
+// Looks through section titles, projects, skills, and hackathons.
 const searchBox = document.getElementById("search");
 const searchInput = document.getElementById("search-input");
 const searchResults = document.getElementById("search-results");
@@ -16,7 +16,6 @@ function searchItems() {
   add(".project", "Project", (el) => el.querySelector("h3")?.textContent);
   add(".skill", "Skill", (el) => el.textContent);
   add(".event", "Hackathon", (el) => el.querySelector("h3")?.textContent);
-  add(".edu-row", "Education", (el) => el.querySelector("h3")?.textContent);
   add(".stat-card", "Activity", (el) => el.querySelector("h3")?.textContent);
   return items;
 }
