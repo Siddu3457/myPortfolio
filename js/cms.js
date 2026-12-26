@@ -178,6 +178,7 @@
       github_user: okUser(c.github_user) ? c.github_user : "",
       leetcode_user: okUser(c.leetcode_user) ? c.leetcode_user : "",
       extra_repos: c.github_extra_repos ? c.github_extra_repos.split(",").map((x) => x.trim()).filter((x) => /^[\w.-]+\/[\w.-]+$/.test(x)) : [],
+      repo_order: c.github_repo_order ? c.github_repo_order.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : [],
       hide_repos: c.github_hide_repos ? c.github_hide_repos.split(",").map((s) => s.trim()).filter(Boolean) : null,
     };
     try { localStorage.setItem("site_cfg", JSON.stringify(cfg)); } catch (e) {}

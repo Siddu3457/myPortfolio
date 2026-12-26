@@ -45,7 +45,13 @@
 
   // unsaved-changes tracking: the browser warns before leaving with edits that were not saved
   let dirty = false;
-  const markDirty = () => { dirty = true; };
+  // Save buttons stay faded out and unclickable until something has really been changed.
+  const setDirty = (v) => {
+    dirty = v; document.body.classList.toggle("clean", !v);
+    const top = document.getElementById("save-top"); if (top) top.disabled = !v;
+  };
+  const markDirty = () => setDirty(true);
+  document.body.classList.add("clean");
   window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 
   let toastTimer;
@@ -251,6 +257,7 @@
       ["github_user", "GitHub username", "input"], ["leetcode_user", "LeetCode username", "input"],
       ["github_hide_repos", "GitHub repos to hide from the list (comma separated)", "input", true],
       ["github_extra_repos", "Extra repos added by hand (owner/name, comma separated)", "input", true],
+      ["github_repo_order", "Order of the repos on the site (comma separated)", "input", true],
     ]],
     ["Contact & links", "", [
       ["contact_intro", "Contact intro", "textarea", true], ["contact_email", "Email", "input", true],
@@ -316,8 +323,8 @@
   // Every public repo (own and contributed) in one box, each with a tick to show or hide it.
   // The ticks write into the hidden "repos to hide" value, so saving works as before.
   async function repoPicker(form) {
-    const box = form.elements.github_hide_repos, extraBox = form.elements.github_extra_repos;
-    [box, extraBox].forEach((b) => { b.type = "hidden"; b.parentElement.hidden = true; });
+    const box = form.elements.github_hide_repos, extraBox = form.elements.github_extra_repos, orderBox = form.elements.github_repo_order;
+    [box, extraBox, orderBox].forEach((b) => { b.type = "hidden"; b.parentElement.hidden = true; });
     const list = h("div", { class: "repo-box" });
     const note = h("p", { class: "hint" }, "Loading your repos from GitHub...");
     const addIn = h("input", { type: "text", placeholder: "Add a repo you contributed to: owner/name or its GitHub link" });
@@ -327,18 +334,25 @@
     box.parentElement.after(wrap);
     const user = (form.elements.github_user.value.trim() || "Siddu3457");
     const lc = (x) => x.toLowerCase();
-    const found = new Map(); // full_name -> true (own) / false (contributed)
+    const found = new Map(); // full_name -> repo info
+    let items = [];          // the repos in the order shown (and saved)
     const split = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
     const gh = async (u) => { const r = await fetch("https://api.github.com/" + u); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const isOwn = (r) => lc(r.full_name.split("/")[0]) === lc(user);
+    const keyOf = (r) => (isOwn(r) ? r.full_name.split("/")[1] : r.full_name);
+    function move(i, dir) {
+      const j = i + dir; if (j < 0 || j >= items.length) return;
+      [items[i], items[j]] = [items[j], items[i]];
+      orderBox.value = items.map(keyOf).join(", "); markDirty(); render();
+    }
     function render() {
       list.replaceChildren();
-      const extras = split(extraBox.value);
-      extras.forEach((n) => { if (!found.has(lc(n))) found.set(lc(n), { full_name: n, added: true }); else found.get(lc(n)).added = true; });
+      split(extraBox.value).forEach((n) => { if (!found.has(lc(n))) found.set(lc(n), { full_name: n, added: true }); });
+      [...found.values()].forEach((r) => { if (!items.includes(r)) items.push(r); });
       // every repo that isn't yours is saved in the list, so the site shows it whenever it is ticked
-      extraBox.value = [...found.values()].map((r) => r.full_name).filter((n) => lc(n.split("/")[0]) !== lc(user)).join(", ");
-      [...found.values()].forEach((r) => {
-        const own = lc(r.full_name.split("/")[0]) === lc(user);
-        const name = r.full_name.split("/")[1], key = own ? name : r.full_name;
+      extraBox.value = items.map((r) => r.full_name).filter((n) => lc(n.split("/")[0]) !== lc(user)).join(", ");
+      items.forEach((r, i) => {
+        const name = r.full_name.split("/")[1], key = keyOf(r);
         const cb = h("input", { type: "checkbox" });
         cb.checked = !split(box.value).some((x) => x === key || x === name);
         cb.addEventListener("change", () => {
@@ -346,8 +360,9 @@
           if (!cb.checked) rest.push(key);
           box.value = rest.join(", "); markDirty();
         });
-        const tile = h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, name));
-        list.append(tile);
+        const up = h("button", { class: "icon", type: "button", title: "Move up", disabled: i === 0 ? "" : false, onclick: (e) => { e.preventDefault(); move(i, -1); } }, "\u2191");
+        const down = h("button", { class: "icon", type: "button", title: "Move down", disabled: i === items.length - 1 ? "" : false, onclick: (e) => { e.preventDefault(); move(i, 1); } }, "\u2193");
+        list.append(h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, isOwn(r) ? name : r.full_name), h("span", { class: "repo-mv" }, up, down)));
       });
     }
     addBtn.addEventListener("click", () => {
@@ -358,8 +373,14 @@
       addIn.value = ""; markDirty(); render(); note.textContent = "Added. Press Save profile to apply.";
     });
     addIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addBtn.click(); } });
+    // apply the saved order; repos not in it keep the newest-first order after the ordered ones
+    const applyOrder = () => {
+      const saved = split(orderBox.value).map(lc);
+      const rank = (r) => { const i = saved.indexOf(lc(keyOf(r))); return i < 0 ? 1e6 : i; };
+      items = [...found.values()].map((r, n) => [r, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map((x) => x[0]);
+    };
     try {
-      (await gh("users/" + user + "/repos?per_page=100")).forEach((r) => found.set(lc(r.full_name), { full_name: r.full_name, seen: true }));
+      (await gh("users/" + user + "/repos?sort=pushed&per_page=100")).forEach((r) => found.set(lc(r.full_name), { full_name: r.full_name, seen: true }));
       const seenOther = (n) => { if (n && lc(n.split("/")[0]) !== lc(user) && !found.has(lc(n))) found.set(lc(n), { full_name: n, seen: true }); };
       const tries = [
         gh("search/issues?q=author:" + user + "+type:pr+is:public&per_page=100").then((d) => d.items.forEach((i) => seenOther(i.repository_url.replace("https://api.github.com/repos/", "")))),
@@ -367,9 +388,10 @@
         gh("users/" + user + "/events/public?per_page=100").then((d) => d.forEach((e) => seenOther(e.repo && e.repo.name))),
       ];
       await Promise.allSettled(tries);
-      render();
-      note.textContent = "Ticked repos show on the site. If a repo you contributed to is missing, add it above. Press Save profile to apply.";
-    } catch (e) { render(); note.textContent = "Could not load repos from GitHub (" + e.message + "). You can still add repos by hand."; }
+      split(extraBox.value).forEach((n) => { if (!found.has(lc(n))) found.set(lc(n), { full_name: n, added: true }); });
+      applyOrder(); render();
+      note.textContent = "Tick = shown on the site. Use the arrows to change the order. If a repo you contributed to is missing, add it above. Press Save profile to apply.";
+    } catch (e) { applyOrder(); render(); note.textContent = "Could not load repos from GitHub (" + e.message + "). You can still add repos by hand."; }
   }
 
   async function profileTab(panel) {
@@ -396,7 +418,7 @@
       try {
         const body = PROFILE.map(([k]) => ({ key: k, value: form.elements[k].value.trim(), updated_at: new Date().toISOString() }));
         await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(body) });
-        dirty = false; say("Profile saved. The site shows it on the next page load.", "good");
+        setDirty(false); say("Profile saved. The site shows it on the next page load.", "good");
       } catch (err) { say("Could not save: " + err.message, "bad"); }
       save.disabled = false;
     });
@@ -463,7 +485,7 @@
     const list = h("div", { class: "card list" });
     panel.append(
       h("div", { class: "listhead" }, h("h2", null, cfg.plural.charAt(0).toUpperCase() + cfg.plural.slice(1), h("small", null, " " + rows.length)),
-        h("button", { class: "btn sm", type: "button", onclick: () => edit(cfg.blank, null) }, "+ Add " + cfg.title.toLowerCase())),
+        h("button", { class: "btn sm", type: "button", onclick: () => (name === "projects" ? fromGithub() : edit(cfg.blank, null)) }, "+ Add " + cfg.title.toLowerCase())),
       editor, list);
     if (!rows.length) list.append(h("p", { class: "muted" }, "Nothing here yet."));
 
@@ -498,6 +520,54 @@
           h("button", { class: "btn ghost sm", type: "button", onclick: () => edit(r, r.id) }, "Edit"),
           h("button", { class: "btn danger sm", type: "button", onclick: () => del(r) }, "Delete"))));
     });
+
+
+    // Add project: ask for the GitHub link first and fill in everything GitHub knows.
+    function fromGithub() {
+      editor.replaceChildren();
+      const input = h("input", { type: "text", placeholder: "https://github.com/owner/repo", autocomplete: "off" });
+      const go = h("button", { class: "btn", type: "button" }, "Fetch details");
+      const skip = h("button", { class: "btn ghost sm", type: "button", onclick: () => edit(cfg.blank, null) }, "Skip, I'll fill it in by hand");
+      const cancel = h("button", { class: "btn ghost sm", type: "button", onclick: () => editor.replaceChildren() }, "Cancel");
+      const status = h("p", { class: "hint" }, "Paste the project's GitHub link. The title, description, tags and links are filled in for you, and you can still edit everything before saving.");
+      const card = h("div", { class: "card editor" }, h("h2", null, "Add project from GitHub"), h("div", { class: "repo-add" }, input, go), status, h("div", { class: "acts" }, skip, cancel));
+      editor.append(card); input.focus();
+      const pretty = (n) => n.replace(/[-_]+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
+      async function fetchIt() {
+        const m = input.value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/, "").replace(/[?#].*$/, "").replace(/\/+$/, "").match(/^([\w.-]+)\/([\w.-]+)/);
+        if (!m) { status.textContent = "That doesn't look like a GitHub repo link. Use https://github.com/owner/repo"; return; }
+        const base = "https://api.github.com/repos/" + m[1] + "/" + m[2];
+        const dup = rows.find((r) => r.github_url && r.github_url.toLowerCase().replace(/\/+$/, "").endsWith("/" + (m[1] + "/" + m[2]).toLowerCase()));
+        if (dup && !confirm('"' + dup.title + '" already uses this repo. Add it again?')) return;
+        go.disabled = true; status.textContent = "Fetching from GitHub...";
+        try {
+          const r = await fetch(base);
+          if (r.status === 404) throw new Error("Repo not found (is it private?)");
+          if (r.status === 403) throw new Error("GitHub is busy, try again in a minute");
+          if (!r.ok) throw new Error("GitHub error " + r.status);
+          const repo = await r.json();
+          const [langs, readme] = await Promise.all([
+            fetch(base + "/languages").then((x) => (x.ok ? x.json() : {})).catch(() => ({})),
+            fetch(base + "/readme", { headers: { Accept: "application/vnd.github.raw" } }).then((x) => (x.ok ? x.text() : "")).catch(() => ""),
+          ]);
+          let desc = repo.description || "";
+          if (!desc) {
+            const para = readme.replace(/<[^>]+>/g, "").split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(#|!\[|\[!\[|```|---|\||[-*] )/.test(p));
+            if (para) desc = para.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "").replace(/\s+/g, " ").slice(0, 300);
+          }
+          const tags = [...new Set([...(repo.topics || []), ...Object.keys(langs).slice(0, 4)].map((t) => t.toLowerCase()))].slice(0, 8);
+          const ai = /\b(ai|ml|machine-learning|deep-learning|llm|nlp|gpt|neural)\b/i.test((repo.topics || []).join(" ") + " " + (repo.description || ""));
+          const home = repo.homepage && /^https?:\/\//i.test(repo.homepage) ? repo.homepage : "";
+          const top = Math.max(0, ...rows.map((x) => x.sort_order || 0));
+          edit({ ...cfg.blank, title: pretty(repo.name), description: desc, tags, category: ai ? "ai" : "web", github_url: repo.html_url, live_url: home, sort_order: top + 10 }, null);
+          markDirty();
+          say("Filled in from GitHub. Check it, add a picture if you like, then press Save.", "good");
+        } catch (e) { status.textContent = "Could not fetch: " + e.message + ". You can try again or skip."; }
+        go.disabled = false;
+      }
+      go.addEventListener("click", fetchIt);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); fetchIt(); } });
+    }
 
     function edit(row, id) {
       editor.replaceChildren();
@@ -569,7 +639,7 @@
         form.addEventListener("input", render); render();
       }
       const save = h("button", { class: "btn", type: "submit" }, "Save");
-      form.append(h("div", { class: "savebar" }, h("button", { class: "btn ghost", type: "button", onclick: () => { if (!dirty || confirm("Discard your unsaved changes?")) { dirty = false; editor.replaceChildren(); } } }, "Cancel"), save));
+      form.append(h("div", { class: "savebar" }, h("button", { class: "btn ghost", type: "button", onclick: () => { if (!dirty || confirm("Discard your unsaved changes?")) { setDirty(false); editor.replaceChildren(); } } }, "Cancel"), save));
       form.addEventListener("submit", async (e) => {
         e.preventDefault(); save.disabled = true;
         const body = {};
@@ -584,7 +654,7 @@
         try {
           if (id) await patch(id, body);
           else await api("/rest/v1/" + name, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
-          dirty = false; say("Saved. The site shows it on the next page load.", "good"); show(name);
+          setDirty(false); say("Saved. The site shows it on the next page load.", "good"); show(name);
         } catch (err) { say("Could not save: " + err.message, "bad"); save.disabled = false; }
       });
       editor.append(form);
@@ -723,7 +793,7 @@
       }
       try {
         await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "resume_json", value: JSON.stringify(out), updated_at: new Date().toISOString() }]) });
-        dirty = false; say("Resume saved. Open the resume page to see it.", "good");
+        setDirty(false); say("Resume saved. Open the resume page to see it.", "good");
       } catch (err) { say("Could not save: " + err.message, "bad"); }
       save.disabled = false;
     });
@@ -733,7 +803,7 @@
   // ---------- tabs ----------
   async function show(tab) {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-    const panel = $("panel"); panel.replaceChildren(); dirty = false;
+    const panel = $("panel"); panel.replaceChildren(); setDirty(false);
     try { if (tab === "profile") await profileTab(panel); else if (tab === "messages") await messagesTab(panel); else if (tab === "resume") await resumeTab(panel); else await listTab(panel, tab); }
     catch (e) { say("Could not load: " + e.message, "bad"); }
   }
@@ -763,10 +833,13 @@
   // "Save changes" in the top bar submits whichever form is open (profile or an item editor)
   function openForm() { return document.querySelector("#panel form.editor") || document.querySelector("#panel form"); }
   new MutationObserver(() => { $("save-top").hidden = !openForm(); }).observe($("panel"), { childList: true, subtree: true });
-  $("save-top").addEventListener("click", () => { const f = openForm(); if (f) f.requestSubmit(); });
+  $("save-top").addEventListener("click", () => { const f = openForm(); if (f && dirty) f.requestSubmit(); });
+  $("save-top").disabled = true;
+  // nothing changed: a form cannot be submitted (Enter key included)
+  document.addEventListener("submit", (e) => { if (!dirty && e.target.closest && e.target.closest("#panel")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   $("logout").addEventListener("click", async () => {
     try { if (session) await fetch(BASE + "/auth/v1/logout?scope=global", { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + session.access_token } }); } catch (e) {}
-    dirty = false; saveSession(null); location.reload();
+    setDirty(false); saveSession(null); location.reload();
   });
   // Sign out automatically after 30 minutes without activity.
   let idle; const bump = () => { clearTimeout(idle); idle = setTimeout(() => { if (session) $("logout").click(); }, 30 * 60 * 1000); };

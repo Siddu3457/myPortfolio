@@ -6,6 +6,7 @@ try { siteCfg = JSON.parse(localStorage.getItem("site_cfg")) || {}; } catch (e) 
 const GITHUB_USER = siteCfg.github_user || "Siddu3457";
 const LEETCODE_USER = siteCfg.leetcode_user || "_Sid_345";
 const HIDDEN_REPOS = siteCfg.hide_repos || ["myPortfolio"];
+const REPO_ORDER = siteCfg.repo_order || []; // order chosen in the admin page
 const EXTRA_REPOS = siteCfg.extra_repos || []; // "owner/name" repos added by hand in the admin page
 window.ACTIVITY_USERS = { github: GITHUB_USER, leetcode: LEETCODE_USER };
 
@@ -141,7 +142,17 @@ async function loadGithub() {
     // leave out the repos hidden in the admin page
     [...all.values()]
       .filter((repo) => !HIDDEN_REPOS.includes(repo.name) && !HIDDEN_REPOS.includes(repo.full_name))
-      .sort((x, y) => new Date(y.pushed_at) - new Date(x.pushed_at))
+      .sort((x, y) => {
+        const rank = (r) => {
+          const own = r.full_name.split("/")[0].toLowerCase() === GITHUB_USER.toLowerCase();
+          return REPO_ORDER.indexOf((own ? r.name : r.full_name).toLowerCase());
+        };
+        const rx = rank(x), ry = rank(y);
+        if (rx >= 0 && ry >= 0) return rx - ry;
+        if (rx >= 0) return -1;
+        if (ry >= 0) return 1;
+        return new Date(y.pushed_at) - new Date(x.pushed_at);
+      })
       .forEach((repo) => addRepoCard(list, repo));
   } catch (error) {
     console.warn("GitHub repos could not be loaded", error);
