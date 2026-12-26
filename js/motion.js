@@ -84,7 +84,7 @@
   document.addEventListener("pointerleave", () => glow.classList.remove("on"));
 
   // 6. 3D tilt on cards (not the project rows, they have their own hover)
-  $$(".event, .stat-card, .skill-group, .facts > div").forEach((card) => {
+  $$(".event, .skill-group, .facts > div").forEach((card) => {
     card.classList.add("tilt");
     card.addEventListener("pointermove", (e) => {
       const b = card.getBoundingClientRect();

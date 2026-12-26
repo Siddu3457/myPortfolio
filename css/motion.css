@@ -5,15 +5,15 @@
 
 /* ambient light that follows the pointer (desktop only, set up in motion.js) */
 .cursor-glow {
-  position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px;
+  position: fixed; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px;
   border-radius: 50%; pointer-events: none; z-index: 0; opacity: 0;
-  background: radial-gradient(circle, rgba(198,245,107,.13), transparent 65%);
+  background: radial-gradient(circle, rgba(198,245,107,.09), transparent 65%);
   transform: translate3d(var(--mx), var(--my), 0);
   transition: opacity .6s;
   will-change: transform;
 }
 .cursor-glow.on { opacity: 1; }
-[data-theme="light"] .cursor-glow { background: radial-gradient(circle, rgba(60,130,70,.12), transparent 65%); }
+[data-theme="light"] .cursor-glow { background: radial-gradient(circle, rgba(60,130,70,.08), transparent 65%); }
 
 /* hero: parallax on the soft glows, set from scroll position */
 .hero .glow-a { translate: 0 calc(var(--py, 0) * -0.25px); }
