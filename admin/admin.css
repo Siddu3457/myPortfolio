@@ -145,3 +145,42 @@ small.hint{display:block;margin:.3rem 0 0}
 .repo-box::-webkit-scrollbar-thumb{background:rgba(198,245,107,.35);border-radius:8px}
 .repo-box::-webkit-scrollbar-thumb:hover{background:rgba(198,245,107,.6)}
 .repo-box{padding-right:.5rem}
+
+/* photo card: photo | how it looks in the hero circle | buttons and tips */
+.media-row.with-circle{display:grid;grid-template-columns:240px 300px minmax(220px,1fr);gap:1.6rem;align-items:start}
+.media-row.with-circle .media-prev{width:100%;max-width:none}
+.media-circle-wrap{display:flex;flex-direction:column;gap:.5rem}
+.media-cap{color:var(--dim);font-size:.8rem}
+.media-circle{position:relative;width:100%;aspect-ratio:1/1.01;overflow:hidden;border-bottom:2px solid rgba(198,245,107,.7);box-shadow:0 10px 24px -14px rgba(198,245,107,.6)}
+.mc-ring{position:absolute;left:4%;top:0;width:92%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(230,255,170,.38),rgba(190,235,120,.26) 45%,rgba(140,200,90,.16) 100%);border:1px solid var(--line);box-shadow:0 0 0 8px rgba(198,245,107,.07);display:grid;place-items:center}
+.mc-ring img{position:absolute;left:50%;bottom:-10%;width:104%;transform:translateX(-50%)}
+.media-row.with-circle .media-acts{flex-direction:row;align-items:center;align-content:flex-start;padding-top:.3rem}
+.media-tips{flex-basis:100%;margin:.9rem 0 0;padding-left:1.1rem;color:var(--dim);font-size:.85rem;line-height:1.55}
+.media-tips li+li{margin-top:.3rem}
+@media(max-width:900px){.media-row.with-circle{grid-template-columns:200px 1fr}.media-row.with-circle .media-acts{grid-column:1/-1}}
+@media(max-width:560px){.media-row.with-circle{grid-template-columns:1fr}}
+
+/* two separate boxes: photo and how it looks in the circle; buttons below */
+.media-row.with-circle{grid-template-columns:240px 320px;align-items:stretch;gap:1.2rem}
+.media-row.with-circle .media-acts{grid-column:1/-1;padding-top:0}
+.media-circle-wrap{border:2px solid rgba(198,245,107,.45);border-radius:16px;box-shadow:0 0 0 4px rgba(198,245,107,.07);background:rgba(0,0,0,.25);padding:.5rem .6rem 0;overflow:hidden;display:block}
+.media-circle{margin-top:.2rem}
+@media(max-width:700px){.media-row.with-circle{grid-template-columns:1fr}}
+/* both boxes use the same 3:4 portrait size */
+.media-row.with-circle{grid-template-columns:240px 240px;gap:1.2rem;align-items:start}
+.media-circle-wrap{aspect-ratio:3/4;width:100%;padding:.5rem;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.media-circle-wrap .media-circle{width:100%;margin:0}
+@media(max-width:560px){.media-row.with-circle{grid-template-columns:1fr 1fr}}
+.mc-ring{top:5%;left:6%;width:88%;box-shadow:0 0 0 5px rgba(198,245,107,.07)}
+/* aligned: both boxes start at the same line and have the same size; the circle scene fills its box like the hero */
+.media-row.with-circle{align-items:start}
+.media-row.with-circle .media-prev,.media-row.with-circle .media-circle-wrap{margin:0;width:240px;height:320px;aspect-ratio:auto;box-sizing:border-box}
+.media-circle-wrap{position:relative;padding:0;display:block;overflow:hidden}
+.media-circle-wrap .media-circle{position:absolute;inset:0;width:auto;aspect-ratio:auto;margin:0;border-bottom:2px solid rgba(198,245,107,.75);box-shadow:none}
+.media-circle .mc-ring{left:10%;top:auto;bottom:6%;width:80%;box-shadow:0 0 0 6px rgba(198,245,107,.07)}
+.media-circle .mc-ring img{bottom:-10%;width:104%}
+.media-circle .mc-ring{left:6%;width:88%;bottom:7%}
+/* keep the original photo box size (300 x 400) for both boxes */
+.media-row.with-circle{grid-template-columns:300px 300px}
+.media-row.with-circle .media-prev,.media-row.with-circle .media-circle-wrap{width:300px;height:400px}
+@media(max-width:700px){.media-row.with-circle{grid-template-columns:1fr}.media-row.with-circle .media-prev,.media-row.with-circle .media-circle-wrap{width:100%;max-width:300px}}

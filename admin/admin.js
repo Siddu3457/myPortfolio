@@ -273,11 +273,20 @@
     input.value = value || (fallback ? fallback.replace(/^\.\.\//, "") : "");
     const src = (v) => (/^https?:/.test(v) ? v : "../" + v);
     const preview = h("div", { class: "media-prev" });
+    const circle = h("div", { class: "media-circle" });
     const status = h("span", { class: "hint" });
     const picker = h("input", { type: "file", hidden: "", accept: kind === "pdf" ? "application/pdf" : "image/jpeg,image/png,image/webp" });
     const pickBtn = h("button", { class: "btn ghost sm", type: "button", onclick: () => picker.click() }, "Upload");
     const removeBtn = h("button", { class: "btn danger sm", type: "button", onclick: () => { input.value = ""; markDirty(); draw(); status.textContent = "Removed. Press Save to apply."; } }, "Remove");
-    function draw() {
+    function draw() { drawMain(); syncCircle(); }
+    function syncCircle() {
+      if (kind !== "image") return;
+      const im = preview.querySelector("img");
+      circle.replaceChildren();
+      if (im) circle.append(h("div", { class: "mc-ring" }, h("img", { alt: "", src: im.getAttribute("src") })));
+      else circle.append(h("div", { class: "mc-ring" }, h("span", { class: "media-empty" }, "No photo")));
+    }
+    function drawMain() {
       preview.replaceChildren();
       const v = input.value;
       if (!v && fallback) {
@@ -305,7 +314,10 @@
     picker.addEventListener("change", () => picker.files[0] && take(picker.files[0]));
     dropOn(preview, take);
     draw();
-    return h("div", { class: "media" }, h("label", null, label), h("div", { class: "media-row" }, preview, h("div", { class: "media-acts" }, pickBtn, removeBtn, status)), input, picker);
+    return h("div", { class: "media" }, h("label", null, label), h("div", { class: "media-row" + (kind === "image" ? " with-circle" : "") }, preview,
+      kind === "image" ? h("div", { class: "media-circle-wrap" }, circle) : "",
+      h("div", { class: "media-acts" }, pickBtn, removeBtn, status,
+        "")), input, picker);
   }
 
   // the photo and resume files the site already has, used for the preview until something is uploaded
