@@ -87,14 +87,14 @@
 .entering .project-links a:nth-child(3) { animation-delay: .6s; }
 @keyframes pop2 { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
 
-/* project / event images: slow zoom on hover, soft reveal when they appear */
-.project-thumb, .event-image { overflow: hidden; }
-.project-thumb img, .event-image img { transition: scale .6s cubic-bezier(.2,.8,.2,1); }
+/* project / event images: always fit inside their frame (no zoom, so nothing can spill out) */
+.project-thumb, .event-image { overflow: hidden; isolation: isolate; clip-path: inset(0 round 14px); }
+.project-thumb img, .event-image img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter .4s; }
 @media (hover: hover) {
-  .project:hover .project-thumb img, .event:hover .event-image img { scale: 1.07; }
+  .project:hover .project-thumb img, .event:hover .event-image img { filter: brightness(1.08); }
 }
 .entering .project-thumb img, .entering .event-image img { animation: unzoom 1.1s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes unzoom { from { scale: 1.18; filter: brightness(.7); } to { scale: 1; filter: none; } }
+@keyframes unzoom { from { filter: brightness(.7); } to { filter: none; } }
 
 /* 3D tilt cards (JS sets --rx / --ry while the pointer moves over them) */
 .tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s ease-out; will-change: transform; }
