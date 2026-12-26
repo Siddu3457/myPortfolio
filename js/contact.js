@@ -27,7 +27,7 @@ contactForm.addEventListener("submit", async (event) => {
       ? fetch(sb.url + "/rest/v1/messages", {
           method: "POST",
           headers: { apikey: sb.key, "Content-Type": "application/json", Prefer: "return=minimal" },
-          body: JSON.stringify({ name: field("c-name").value.slice(0, 120), email: field("c-email").value.slice(0, 200), message: field("c-message").value.slice(0, 5000) }),
+          body: JSON.stringify({ name: field("c-name").value.slice(0, 100), email: field("c-email").value.slice(0, 200), message: field("c-message").value.slice(0, 3000) }),
         }).then((r) => r.ok).catch(() => false)
       : Promise.resolve(false);
     const mailed = (async () => {
