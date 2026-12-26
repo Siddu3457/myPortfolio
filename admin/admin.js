@@ -362,7 +362,7 @@
         });
         const up = h("button", { class: "icon", type: "button", title: "Move up", disabled: i === 0 ? "" : false, onclick: (e) => { e.preventDefault(); move(i, -1); } }, "\u2191");
         const down = h("button", { class: "icon", type: "button", title: "Move down", disabled: i === items.length - 1 ? "" : false, onclick: (e) => { e.preventDefault(); move(i, 1); } }, "\u2193");
-        list.append(h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, isOwn(r) ? name : r.full_name), h("span", { class: "repo-mv" }, up, down)));
+        list.append(h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn", title: r.full_name }, name), h("span", { class: "repo-mv" }, up, down)));
       });
     }
     addBtn.addEventListener("click", () => {
