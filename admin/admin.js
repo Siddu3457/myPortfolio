@@ -334,6 +334,8 @@
       list.replaceChildren();
       const extras = split(extraBox.value);
       extras.forEach((n) => { if (!found.has(lc(n))) found.set(lc(n), { full_name: n, added: true }); else found.get(lc(n)).added = true; });
+      // every repo that isn't yours is saved in the list, so the site shows it whenever it is ticked
+      extraBox.value = [...found.values()].map((r) => r.full_name).filter((n) => lc(n.split("/")[0]) !== lc(user)).join(", ");
       [...found.values()].forEach((r) => {
         const own = lc(r.full_name.split("/")[0]) === lc(user);
         const name = r.full_name.split("/")[1], key = own ? name : r.full_name;
@@ -345,13 +347,6 @@
           box.value = rest.join(", "); markDirty();
         });
         const tile = h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, name));
-        if (r.added && !own) {
-          const x = h("button", { class: "repo-x", type: "button", title: "Remove from list", onclick: (e) => {
-            e.preventDefault(); extraBox.value = split(extraBox.value).filter((n) => lc(n) !== lc(r.full_name)).join(", ");
-            if (!r.seen) found.delete(lc(r.full_name)); else r.added = false; markDirty(); render();
-          } }, "\u00d7");
-          tile.append(x);
-        }
         list.append(tile);
       });
     }
