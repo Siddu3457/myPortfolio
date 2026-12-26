@@ -312,14 +312,14 @@
     return d;
   }
 
-  // Every public repo (own and contributed) with a tick to show or hide it. The ticks write into the
-  // "repos to hide" box above, so saving works the same as before.
+  // Every public repo (own and contributed) in one box, each with a tick to show or hide it.
+  // The ticks write into the hidden "repos to hide" value, so saving works as before.
   async function repoPicker(form) {
     const box = form.elements.github_hide_repos;
-    const wrap = h("div", { class: "full" }, h("label", null, "Pick repos to show (untick to hide)"));
-    const list = h("div", { style: "display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px" });
-    const note = h("span", { class: "hint" }, "Loading your repos from GitHub...");
-    wrap.append(list, note);
+    box.type = "hidden"; box.parentElement.hidden = true;
+    const list = h("div", { class: "repo-box" });
+    const note = h("p", { class: "hint" }, "Loading your repos from GitHub...");
+    const wrap = h("div", { class: "full" }, h("label", null, "GitHub repos shown on the site"), list, note);
     box.parentElement.after(wrap);
     try {
       const user = (form.elements.github_user.value.trim() || "Siddu3457");
@@ -343,10 +343,10 @@
           if (!cb.checked) rest.push(key);
           box.value = rest.join(", "); markDirty();
         });
-        list.append(h("label", { style: "display:flex;gap:6px;align-items:center;font-weight:400" }, cb, own ? r.name : r.full_name));
+        list.append(h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, own ? r.name : r.full_name), own ? "" : h("small", null, "contributed")));
       });
       note.textContent = "Ticked repos show on the site. Press Save profile to apply.";
-    } catch (e) { note.textContent = "Could not load repos from GitHub (" + e.message + "). You can still type names in the box above."; }
+    } catch (e) { note.textContent = "Could not load repos from GitHub (" + e.message + ")."; }
   }
 
   async function profileTab(panel) {
