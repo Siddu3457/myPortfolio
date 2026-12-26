@@ -1,0 +1,152 @@
+/* ---------- Motion layer: extra animations (loaded after everything else) ---------- */
+/* All of it is switched off by the reduced-motion block at the bottom. */
+
+:root { --mx: 50vw; --my: 40vh; }
+
+/* ambient light that follows the pointer (desktop only, set up in motion.js) */
+.cursor-glow {
+  position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px;
+  border-radius: 50%; pointer-events: none; z-index: 0; opacity: 0;
+  background: radial-gradient(circle, rgba(198,245,107,.13), transparent 65%);
+  transform: translate3d(var(--mx), var(--my), 0);
+  transition: opacity .6s;
+  will-change: transform;
+}
+.cursor-glow.on { opacity: 1; }
+[data-theme="light"] .cursor-glow { background: radial-gradient(circle, rgba(60,130,70,.12), transparent 65%); }
+
+/* hero: parallax on the soft glows, set from scroll position */
+.hero .glow-a { translate: 0 calc(var(--py, 0) * -0.25px); }
+.hero .glow-b { translate: 0 calc(var(--py, 0) * -0.12px); }
+.hero-copy { translate: 0 calc(var(--py, 0) * 0.08px); }
+.hero { --py: 0; }
+
+/* hero: name letters rise one by one */
+.name .ch { display: inline-block; opacity: 0; transform: translateY(.6em) rotate(6deg); animation: chIn .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(.35s + var(--i) * .07s); }
+.name .ch.dot { color: var(--accent); }
+@keyframes chIn { to { opacity: 1; transform: none; } }
+/* the name itself no longer needs its own fade, the letters do the work */
+.name.split { animation: none; }
+.name.split .ch.dot { animation: chIn .7s cubic-bezier(.2,.8,.2,1) forwards, dotBounce 2.6s 1.6s ease-in-out infinite; animation-delay: calc(.35s + var(--i) * .07s), 1.6s; }
+@keyframes dotBounce { 0%,100% { translate: 0 0; } 45% { translate: 0 -.12em; } 60% { translate: 0 0; } }
+
+/* hero: light sweep across the highlighted tagline and the lime buttons */
+.tagline em, .btn-lime { position: relative; overflow: hidden; isolation: isolate; }
+.tagline em::after, .btn-lime::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+  transform: skewX(-20deg); animation: sweep 5s 2s ease-in-out infinite;
+}
+.btn-lime::after { animation-duration: 6s; animation-delay: 3.5s; }
+@keyframes sweep { 0% { left: -60%; } 22%, 100% { left: 140%; } }
+
+/* hero: slow aurora drift on the background gradient */
+.hero::before {
+  content: ""; position: absolute; inset: -20%; pointer-events: none; z-index: 0;
+  background: conic-gradient(from 0deg at 70% 40%, transparent, rgba(198,245,107,.07), transparent 40%, rgba(60,150,90,.1), transparent 75%);
+  animation: aurora 40s linear infinite;
+}
+@keyframes aurora { to { transform: rotate(360deg); } }
+
+/* scroll cue at the bottom of the hero */
+.scroll-cue {
+  position: absolute; left: 50%; bottom: 1.2rem; z-index: 2; translate: -50% 0;
+  width: 24px; height: 38px; border: 2px solid rgba(var(--tint),.4); border-radius: 14px;
+  opacity: 0; animation: fade .8s 2.2s forwards;
+}
+.scroll-cue::after {
+  content: ""; position: absolute; left: 50%; top: 7px; width: 4px; height: 8px; margin-left: -2px;
+  border-radius: 2px; background: var(--accent); animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes cue { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 80%,100% { opacity: 0; translate: 0 12px; } }
+.scroll-cue.gone { opacity: 0 !important; transition: opacity .3s; animation: none; }
+
+/* section headings: accent line draws in, words slide up out of a mask */
+.section-head h2 { position: relative; padding-bottom: .35em; }
+.section-head h2::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 72px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  transform-origin: left; scale: 0 1; transition: scale .9s .35s cubic-bezier(.2,.8,.2,1);
+}
+.section-head.seen h2::after { scale: 1 1; }
+.role i { transition: scale .6s .2s, box-shadow .6s .2s; }
+.section-head.seen .role i { animation: pulse 2.4s 1s ease-in-out 3; }
+
+/* children of a box arrive one after another while the box rises in */
+.entering .tags li, .entering .skill, .entering .facts > div, .entering .project-links a, .entering .filter {
+  animation: pop2 .5s cubic-bezier(.2,.9,.3,1.3) both;
+}
+.entering .tags li:nth-child(1), .entering .skill:nth-child(1) { animation-delay: .25s; }
+.entering .tags li:nth-child(2), .entering .skill:nth-child(2) { animation-delay: .32s; }
+.entering .tags li:nth-child(3), .entering .skill:nth-child(3) { animation-delay: .39s; }
+.entering .tags li:nth-child(4), .entering .skill:nth-child(4) { animation-delay: .46s; }
+.entering .tags li:nth-child(5), .entering .skill:nth-child(5) { animation-delay: .53s; }
+.entering .tags li:nth-child(n+6), .entering .skill:nth-child(n+6) { animation-delay: .6s; }
+.entering .project-links a:nth-child(1) { animation-delay: .4s; }
+.entering .project-links a:nth-child(2) { animation-delay: .5s; }
+.entering .project-links a:nth-child(3) { animation-delay: .6s; }
+@keyframes pop2 { from { opacity: 0; scale: .6; } to { opacity: 1; scale: 1; } }
+
+/* project / event images: slow zoom on hover, soft reveal when they appear */
+.project-thumb, .event-image { overflow: hidden; }
+.project-thumb img, .event-image img { transition: scale .6s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) {
+  .project:hover .project-thumb img, .event:hover .event-image img { scale: 1.07; }
+}
+.entering .project-thumb img, .entering .event-image img { animation: unzoom 1.1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes unzoom { from { scale: 1.18; filter: brightness(.7); } to { scale: 1; filter: none; } }
+
+/* 3D tilt cards (JS sets --rx / --ry while the pointer moves over them) */
+.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s ease-out; will-change: transform; }
+.tilt.tilt-rest { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+
+/* magnetic buttons: JS nudges them toward the pointer */
+.magnet { transition: transform .25s cubic-bezier(.2,.8,.2,1), background .2s, box-shadow .2s; }
+
+/* activity: heatmap cells pop in once the card is seen; ring sweeps open */
+.tracker.go .heatmap i:not(.pad) { animation: cell .5s both; }
+.tracker.go .heatmap i:nth-child(3n) { animation-delay: .05s; }
+.tracker.go .heatmap i:nth-child(3n+1) { animation-delay: .15s; }
+.tracker.go .heatmap i:nth-child(5n) { animation-delay: .3s; }
+.tracker.go .heatmap i:nth-child(7n) { animation-delay: .45s; }
+@keyframes cell { from { opacity: 0; scale: .2; } to { opacity: 1; scale: 1; } }
+.lc-ring.spin { animation: ringIn 1.2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ringIn { from { opacity: 0; rotate: -120deg; scale: .7; } to { opacity: 1; rotate: 0deg; scale: 1; } }
+
+/* nav: slides away while reading down, comes back on scroll up */
+.navbar { transition: transform .35s cubic-bezier(.2,.8,.2,1), background .3s; }
+.navbar.nav-hide { transform: translateY(-110%); }
+.navbar.nav-solid { background: rgba(7,17,11,.8); }
+
+/* back-to-top pops with a little bounce */
+.to-top { transition: opacity .3s, translate .4s cubic-bezier(.3,1.5,.5,1); }
+
+/* contact: inputs glow when focused, send button wiggles on hover */
+.contact-form input, .contact-form textarea { transition: border-color .25s, box-shadow .25s, background .25s; }
+.contact-form input:focus, .contact-form textarea:focus { box-shadow: 0 0 0 3px rgba(198,245,107,.18); }
+.contact-form label { transition: color .25s, translate .25s; }
+.contact-form label:has(+ :focus) { color: var(--accent); translate: 4px 0; }
+.mail { background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat; transition: background-size .5s; }
+.mail:hover { background-size: 100% 2px; }
+
+/* footer arrow nudge */
+.footer a { display: inline-block; transition: translate .25s, color .25s; }
+.footer a:hover { translate: 0 -4px; }
+
+/* page enter: fades in once everything is ready */
+@media (prefers-reduced-motion: reduce) {
+  .cursor-glow, .scroll-cue, .hero::before, .tagline em::after, .btn-lime::after { display: none !important; }
+  .name .ch { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .name.split .ch.dot { animation: none !important; }
+  .entering *, .tracker.go .heatmap i, .lc-ring.spin { animation: none !important; }
+  .tilt, .magnet { transform: none !important; }
+  .navbar.nav-hide { transform: none; }
+  .section-head h2::after { scale: 1 1; transition: none; }
+  .hero .glow-a, .hero .glow-b, .hero-copy { translate: none !important; }
+}
+/* phones: lighter work, no pointer effects, shorter delays */
+@media (max-width: 760px) {
+  .hero::before { display: none; }
+  .name .ch { animation-duration: .5s; }
+  .scroll-cue { display: none; }
+}
