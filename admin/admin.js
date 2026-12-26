@@ -250,6 +250,7 @@
     ["Code activity accounts", "The stats come live from these accounts. A change shows on a visitor's next page load.", [
       ["github_user", "GitHub username", "input"], ["leetcode_user", "LeetCode username", "input"],
       ["github_hide_repos", "GitHub repos to hide from the list (comma separated)", "input", true],
+      ["github_extra_repos", "Extra repos added by hand (owner/name, comma separated)", "input", true],
     ]],
     ["Contact & links", "", [
       ["contact_intro", "Contact intro", "textarea", true], ["contact_email", "Email", "input", true],
@@ -315,38 +316,65 @@
   // Every public repo (own and contributed) in one box, each with a tick to show or hide it.
   // The ticks write into the hidden "repos to hide" value, so saving works as before.
   async function repoPicker(form) {
-    const box = form.elements.github_hide_repos;
-    box.type = "hidden"; box.parentElement.hidden = true;
+    const box = form.elements.github_hide_repos, extraBox = form.elements.github_extra_repos;
+    [box, extraBox].forEach((b) => { b.type = "hidden"; b.parentElement.hidden = true; });
     const list = h("div", { class: "repo-box" });
     const note = h("p", { class: "hint" }, "Loading your repos from GitHub...");
-    const wrap = h("div", { class: "full" }, h("label", null, "GitHub repos shown on the site"), list, note);
+    const addIn = h("input", { type: "text", placeholder: "Add a repo you contributed to: owner/name or its GitHub link" });
+    const addBtn = h("button", { class: "btn ghost sm", type: "button" }, "Add");
+    const addRow = h("div", { class: "repo-add" }, addIn, addBtn);
+    const wrap = h("div", { class: "full" }, h("label", null, "GitHub repos shown on the site"), list, addRow, note);
     box.parentElement.after(wrap);
-    try {
-      const user = (form.elements.github_user.value.trim() || "Siddu3457");
-      const gh = async (u) => { const r = await fetch("https://api.github.com/" + u); if (!r.ok) throw new Error(r.status); return r.json(); };
-      const repos = new Map();
-      (await gh("users/" + user + "/repos?per_page=100")).forEach((r) => repos.set(r.full_name.toLowerCase(), r));
-      try {
-        const found = await gh("search/issues?q=author:" + user + "+type:pr+is:public&per_page=100");
-        [...new Set(found.items.map((i) => i.repository_url.replace("https://api.github.com/repos/", "")))]
-          .filter((n) => !repos.has(n.toLowerCase())).slice(0, 20)
-          .forEach((n) => repos.set(n.toLowerCase(), { name: n.split("/")[1], full_name: n, owner: { login: n.split("/")[0] } }));
-      } catch (e) {}
-      const hidden = () => box.value.split(",").map((x) => x.trim()).filter(Boolean);
-      [...repos.values()].forEach((r) => {
-        const own = r.owner.login.toLowerCase() === user.toLowerCase();
-        const key = own ? r.name : r.full_name;
+    const user = (form.elements.github_user.value.trim() || "Siddu3457");
+    const lc = (x) => x.toLowerCase();
+    const found = new Map(); // full_name -> true (own) / false (contributed)
+    const split = (v) => v.split(",").map((x) => x.trim()).filter(Boolean);
+    const gh = async (u) => { const r = await fetch("https://api.github.com/" + u); if (!r.ok) throw new Error(r.status); return r.json(); };
+    function render() {
+      list.replaceChildren();
+      const extras = split(extraBox.value);
+      extras.forEach((n) => { if (!found.has(lc(n))) found.set(lc(n), { full_name: n, added: true }); else found.get(lc(n)).added = true; });
+      [...found.values()].forEach((r) => {
+        const own = lc(r.full_name.split("/")[0]) === lc(user);
+        const name = r.full_name.split("/")[1], key = own ? name : r.full_name;
         const cb = h("input", { type: "checkbox" });
-        cb.checked = !hidden().some((x) => x === key || x === r.name);
+        cb.checked = !split(box.value).some((x) => x === key || x === name);
         cb.addEventListener("change", () => {
-          const rest = hidden().filter((x) => x !== key && x !== r.name);
+          const rest = split(box.value).filter((x) => x !== key && x !== name);
           if (!cb.checked) rest.push(key);
           box.value = rest.join(", "); markDirty();
         });
-        list.append(h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, own ? r.name : r.full_name), own ? "" : h("small", null, "contributed")));
+        const tile = h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, own ? name : r.full_name), own ? "" : h("small", null, r.added ? "added" : "contributed"));
+        if (r.added && !own) {
+          const x = h("button", { class: "repo-x", type: "button", title: "Remove from list", onclick: (e) => {
+            e.preventDefault(); extraBox.value = split(extraBox.value).filter((n) => lc(n) !== lc(r.full_name)).join(", ");
+            if (!r.seen) found.delete(lc(r.full_name)); else r.added = false; markDirty(); render();
+          } }, "\u00d7");
+          tile.append(x);
+        }
+        list.append(tile);
       });
-      note.textContent = "Ticked repos show on the site. Press Save profile to apply.";
-    } catch (e) { note.textContent = "Could not load repos from GitHub (" + e.message + ")."; }
+    }
+    addBtn.addEventListener("click", () => {
+      const m = addIn.value.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/, "").replace(/\/+$/, "").match(/^([\w.-]+)\/([\w.-]+)/);
+      if (!m) { note.textContent = "Type it as owner/name, for example octocat/hello-world."; return; }
+      const n = m[1] + "/" + m[2];
+      if (!split(extraBox.value).some((x) => lc(x) === lc(n))) extraBox.value = split(extraBox.value).concat(n).join(", ");
+      addIn.value = ""; markDirty(); render(); note.textContent = "Added. Press Save profile to apply.";
+    });
+    addIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addBtn.click(); } });
+    try {
+      (await gh("users/" + user + "/repos?per_page=100")).forEach((r) => found.set(lc(r.full_name), { full_name: r.full_name, seen: true }));
+      const seenOther = (n) => { if (n && lc(n.split("/")[0]) !== lc(user) && !found.has(lc(n))) found.set(lc(n), { full_name: n, seen: true }); };
+      const tries = [
+        gh("search/issues?q=author:" + user + "+type:pr+is:public&per_page=100").then((d) => d.items.forEach((i) => seenOther(i.repository_url.replace("https://api.github.com/repos/", "")))),
+        gh("search/commits?q=author:" + user + "&per_page=100").then((d) => d.items.forEach((i) => seenOther(i.repository && i.repository.full_name))),
+        gh("users/" + user + "/events/public?per_page=100").then((d) => d.forEach((e) => seenOther(e.repo && e.repo.name))),
+      ];
+      await Promise.allSettled(tries);
+      render();
+      note.textContent = "Ticked repos show on the site. If a repo you contributed to is missing, add it above. Press Save profile to apply.";
+    } catch (e) { render(); note.textContent = "Could not load repos from GitHub (" + e.message + "). You can still add repos by hand."; }
   }
 
   async function profileTab(panel) {

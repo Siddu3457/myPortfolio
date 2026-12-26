@@ -6,6 +6,7 @@ try { siteCfg = JSON.parse(localStorage.getItem("site_cfg")) || {}; } catch (e) 
 const GITHUB_USER = siteCfg.github_user || "Siddu3457";
 const LEETCODE_USER = siteCfg.leetcode_user || "_Sid_345";
 const HIDDEN_REPOS = siteCfg.hide_repos || ["myPortfolio"];
+const EXTRA_REPOS = siteCfg.extra_repos || []; // "owner/name" repos added by hand in the admin page
 window.ACTIVITY_USERS = { github: GITHUB_USER, leetcode: LEETCODE_USER };
 
 // ---------- Activity heatmap (last 12 months, one block per month) ----------
@@ -118,6 +119,22 @@ async function loadGithub() {
     } catch (e) {
       console.warn("Contributed repos could not be loaded", e);
     }
+
+    // repos added by hand in the admin page, plus repos found through commits
+    try {
+      const commits = await cachedJson(
+        "https://api.github.com/search/commits?q=author:" + GITHUB_USER + "&per_page=100",
+        (d) => Array.isArray(d.items)
+      );
+      commits.items.forEach((i) => {
+        const n = i.repository && i.repository.full_name;
+        if (n && !all.has(n.toLowerCase()) && n.split("/")[0].toLowerCase() !== GITHUB_USER.toLowerCase()) EXTRA_REPOS.push(n);
+      });
+    } catch (e) {}
+    const more = await Promise.all([...new Set(EXTRA_REPOS)].filter((n) => !all.has(n.toLowerCase())).slice(0, 30).map((n) =>
+      cachedJson("https://api.github.com/repos/" + n, (d) => Boolean(d.full_name)).catch(() => null)
+    ));
+    more.filter(Boolean).forEach((r) => all.set(r.full_name.toLowerCase(), r));
 
     const list = document.getElementById("gh-list");
     list.innerHTML = "";
