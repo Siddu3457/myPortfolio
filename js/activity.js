@@ -75,30 +75,57 @@ function shortDate(iso) {
     " " + new Date(iso).getFullYear();
 }
 
+// Shows every public repo you own, plus public repos you contributed to
+// (found through your commits and pull requests). Newest activity first.
+function addRepoCard(list, repo) {
+  const li = document.createElement("li");
+  li.dataset.lang = repo.language || "";
+  const link = document.createElement("a");
+  link.href = repo.html_url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = (repo.owner && repo.owner.login !== GITHUB_USER ? repo.full_name : repo.name) + " \u2197";
+  const lang = document.createElement("small");
+  lang.textContent = repo.language || "";
+  const updated = document.createElement("small");
+  updated.textContent = "Updated " + shortDate(repo.pushed_at);
+  li.append(link, lang, updated);
+  list.appendChild(li);
+}
+
 async function loadGithub() {
   try {
-    const repos = await cachedJson(
-      "https://api.github.com/users/" + GITHUB_USER + "/repos?sort=pushed&per_page=5",
+    const own = await cachedJson(
+      "https://api.github.com/users/" + GITHUB_USER + "/repos?sort=pushed&per_page=100",
       (d) => Array.isArray(d) && d.length > 0
     );
+    const all = new Map();
+    own.forEach((r) => all.set(r.full_name.toLowerCase(), r));
+
+    // repos you contributed to (not owned by you); optional, skipped if GitHub is busy
+    try {
+      const found = await cachedJson(
+        "https://api.github.com/search/issues?q=author:" + GITHUB_USER + "+type:pr+is:public&per_page=100",
+        (d) => Array.isArray(d.items)
+      );
+      const names = [...new Set(found.items.map((i) => i.repository_url.replace("https://api.github.com/repos/", "")))]
+        .filter((n) => !all.has(n.toLowerCase()) && n.split("/")[0].toLowerCase() !== GITHUB_USER.toLowerCase())
+        .slice(0, 20);
+      const extra = await Promise.all(names.map((n) =>
+        cachedJson("https://api.github.com/repos/" + n, (d) => Boolean(d.full_name)).catch(() => null)
+      ));
+      extra.filter(Boolean).forEach((r) => all.set(r.full_name.toLowerCase(), r));
+    } catch (e) {
+      console.warn("Contributed repos could not be loaded", e);
+    }
+
     const list = document.getElementById("gh-list");
     list.innerHTML = "";
-    // leave out this website's own repo
-    repos.filter((repo) => !HIDDEN_REPOS.includes(repo.name)).slice(0, 4).forEach((repo) => {
-      const li = document.createElement("li");
-      li.dataset.lang = repo.language || "";
-      const link = document.createElement("a");
-      link.href = repo.html_url;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.textContent = repo.name + " \u2197";
-      const lang = document.createElement("small");
-      lang.textContent = repo.language || "";
-      const updated = document.createElement("small");
-      updated.textContent = "Updated " + shortDate(repo.pushed_at);
-      li.append(link, lang, updated);
-      list.appendChild(li);
-    });
+    // leave out the repos hidden in the admin page
+    [...all.values()]
+      .filter((repo) => !HIDDEN_REPOS.includes(repo.name) && !HIDDEN_REPOS.includes(repo.full_name))
+      .sort((x, y) => new Date(y.pushed_at) - new Date(x.pushed_at))
+      .forEach((repo) => addRepoCard(list, repo));
   } catch (error) {
     console.warn("GitHub repos could not be loaded", error);
   }
