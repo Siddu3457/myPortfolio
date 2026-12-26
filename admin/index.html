@@ -11,13 +11,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=29" />
+  <link rel="stylesheet" href="admin.css?v=32" />
 </head>
 <body>
   <main class="wrap">
     <header class="top">
       <a class="logo" href="../">SIDDU<span>.</span> <small>admin</small></a>
-      <div id="who" hidden><a id="view-site" class="btn ghost sm" href="../" target="_blank" rel="noopener">View site ↗</a> <button id="backup" class="btn ghost sm" type="button">Backup</button> <button id="save-top" class="btn sm" type="button" hidden>Save changes</button> <span id="who-email"></span> <button id="logout" class="btn ghost" type="button">Log out</button></div>
+      <div id="who" hidden><a id="view-site" class="btn ghost sm" href="../" target="_blank" rel="noopener">View site ↗</a> <span id="who-email"></span> <button id="logout" class="btn ghost" type="button">Log out</button></div>
     </header>
 
     <section id="login" class="card narrow">
@@ -42,11 +42,12 @@
         <button data-tab="messages" type="button">Messages</button>
         <button data-tab="resume" type="button">Resume</button>
       </nav>
+      <div class="bar"><button id="undo" class="btn ghost sm" type="button" disabled>Undo</button><button id="save-top" class="btn sm" type="button" hidden>Save changes</button><button id="backup" class="btn ghost sm spacer" type="button" title="Download everything as one file">Backup</button><button id="restore" class="btn ghost sm" type="button" title="Put a backup file back">Restore</button></div>
       <p id="msg" class="msg" role="status"></p>
       <div id="panel"></div>
     </section>
   </main>
   <div id="toast" class="toast" role="status" hidden></div>
-  <script src="admin.js?v=37"></script>
+  <script src="admin.js?v=39"></script>
 </body>
 </html>

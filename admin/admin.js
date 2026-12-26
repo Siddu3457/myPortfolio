@@ -43,12 +43,42 @@
     return text ? JSON.parse(text) : null;
   }
 
+  // ---------- undo ----------
+  // Every save, delete, hide/show and reorder stores the opposite request here (kept until you close the tab).
+  // The Undo button sends those requests back. With unsaved edits on screen it throws those away instead.
+  let undoStack = [], currentTab = "profile";
+  try { undoStack = JSON.parse(sessionStorage.getItem("sb-undo")) || []; } catch (e) {}
+  const UPSERT = "resolution=merge-duplicates,return=minimal", MIN = "return=minimal";
+  function syncUndo() {
+    try { sessionStorage.setItem("sb-undo", JSON.stringify(undoStack)); } catch (e) {}
+    const b = document.getElementById("undo"); if (!b) return;
+    const last = undoStack[undoStack.length - 1];
+    b.disabled = !dirty && !last;
+    b.textContent = dirty ? "Undo unsaved edits" : "Undo";
+    b.title = dirty ? "Throw away what you changed since the last save" : last ? "Undo: " + last.label : "Nothing to undo";
+  }
+  function record(label, ops) { undoStack.push({ label, ops }); if (undoStack.length > 20) undoStack.shift(); syncUndo(); }
+  async function undo() {
+    if (dirty) {
+      if (!confirm("Throw away your unsaved edits?")) return;
+      setDirty(false); say("Unsaved edits discarded.", "good"); show(currentTab); return;
+    }
+    const e = undoStack[undoStack.length - 1]; if (!e) return;
+    $("undo").disabled = true;
+    try {
+      for (const o of e.ops) await api(o.p, { method: o.m, headers: { Prefer: o.h || MIN }, body: o.b == null ? undefined : JSON.stringify(o.b) });
+      undoStack.pop(); say("Undid: " + e.label, "good");
+    } catch (err) { say("Could not undo: " + err.message, "bad"); }
+    syncUndo(); show(currentTab);
+  }
+
   // unsaved-changes tracking: the browser warns before leaving with edits that were not saved
   let dirty = false;
   // Save buttons stay faded out and unclickable until something has really been changed.
   const setDirty = (v) => {
     dirty = v; document.body.classList.toggle("clean", !v);
     const top = document.getElementById("save-top"); if (top) top.disabled = !v;
+    syncUndo();
   };
   const markDirty = () => setDirty(true);
   document.body.classList.add("clean");
@@ -429,7 +459,10 @@
       e.preventDefault(); save.disabled = true;
       try {
         const body = PROFILE.map(([k]) => ({ key: k, value: form.elements[k].value.trim(), updated_at: new Date().toISOString() }));
-        await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(body) });
+        await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: UPSERT }, body: JSON.stringify(body) });
+        const changed = body.filter((r) => (cur[r.key] || "") !== r.value);
+        if (changed.length) record("Saved profile", [{ m: "POST", p: "/rest/v1/site_content?on_conflict=key", h: UPSERT, b: changed.map((r) => ({ key: r.key, value: cur[r.key] || "", updated_at: new Date().toISOString() })) }]);
+        body.forEach((r) => (cur[r.key] = r.value));
         setDirty(false); say("Profile saved. The site shows it on the next page load.", "good");
       } catch (err) { say("Could not save: " + err.message, "bad"); }
       save.disabled = false;
@@ -508,13 +541,15 @@
       const order = rows.slice(); const j = i + dir;
       [order[i], order[j]] = [order[j], order[i]];
       try {
-        await Promise.all(order.map((r, n) => (r.sort_order === (n + 1) * 10 ? null : patch(r.id, { sort_order: (n + 1) * 10 }))));
+        const moved = order.map((r, n) => [r, (n + 1) * 10]).filter(([r, o]) => r.sort_order !== o);
+        await Promise.all(moved.map(([r, o]) => patch(r.id, { sort_order: o })));
+        record("Moved " + cfg.title.toLowerCase() + ' "' + cfg.label(order[j]) + '"', moved.map(([r]) => ({ m: "PATCH", p: "/rest/v1/" + name + "?id=eq." + encodeURIComponent(r.id), b: { sort_order: r.sort_order } })));
         show(name);
       } catch (e) { say("Could not reorder: " + e.message, "bad"); }
     }
     async function del(r) {
-      if (!confirm('Delete "' + cfg.label(r) + '"? This cannot be undone.')) return;
-      try { await api("/rest/v1/" + name + "?id=eq." + encodeURIComponent(r.id), { method: "DELETE", headers: { Prefer: "return=minimal" } }); say("Deleted.", "good"); show(name); }
+      if (!confirm('Delete "' + cfg.label(r) + '"? (Undo can bring it back.)')) return;
+      try { await api("/rest/v1/" + name + "?id=eq." + encodeURIComponent(r.id), { method: "DELETE", headers: { Prefer: "return=minimal" } }); record("Deleted " + cfg.title.toLowerCase() + ' "' + cfg.label(r) + '"', [{ m: "POST", p: "/rest/v1/" + name, b: r }]); say("Deleted. You can press Undo to bring it back.", "good"); show(name); }
       catch (e) { say("Could not delete: " + e.message, "bad"); }
     }
 
@@ -528,7 +563,7 @@
         h("div", { class: "acts" },
           h("button", { class: "icon", type: "button", title: "Move up", disabled: i === 0 ? "" : false, onclick: () => move(i, -1) }, "\u2191"),
           h("button", { class: "icon", type: "button", title: "Move down", disabled: i === rows.length - 1 ? "" : false, onclick: () => move(i, 1) }, "\u2193"),
-          h("button", { class: "btn ghost sm", type: "button", onclick: () => patch(r.id, { published: !r.published }).then(() => show(name)).catch((e) => say(e.message, "bad")) }, r.published ? "Hide" : "Show"),
+          h("button", { class: "btn ghost sm", type: "button", onclick: () => patch(r.id, { published: !r.published }).then(() => { record((r.published ? "Hid " : "Showed ") + '"' + cfg.label(r) + '"', [{ m: "PATCH", p: "/rest/v1/" + name + "?id=eq." + encodeURIComponent(r.id), b: { published: r.published } }]); show(name); }).catch((e) => say(e.message, "bad")) }, r.published ? "Hide" : "Show"),
           h("button", { class: "btn ghost sm", type: "button", onclick: () => edit(r, r.id) }, "Edit"),
           h("button", { class: "btn danger sm", type: "button", onclick: () => del(r) }, "Delete"))));
     });
@@ -664,8 +699,14 @@
           else { const v = f.value.trim(); body[k] = v === "" && !["title", "description", "date_label", "name", "group_name", "link_label"].includes(k) ? null : v; }
         });
         try {
-          if (id) await patch(id, body);
-          else await api("/rest/v1/" + name, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+          if (id) {
+            await patch(id, body);
+            const old = {}; Object.keys(body).forEach((k) => (old[k] = row[k] === undefined ? null : row[k]));
+            record("Edited " + cfg.title.toLowerCase() + ' "' + (body.title || body.name || "") + '"', [{ m: "PATCH", p: "/rest/v1/" + name + "?id=eq." + encodeURIComponent(id), b: old }]);
+          } else {
+            const made = await api("/rest/v1/" + name, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) });
+            if (made && made[0]) record("Added " + cfg.title.toLowerCase() + ' "' + (body.title || body.name || "") + '"', [{ m: "DELETE", p: "/rest/v1/" + name + "?id=eq." + encodeURIComponent(made[0].id) }]);
+          }
           setDirty(false); say("Saved. The site shows it on the next page load.", "good"); show(name);
         } catch (err) { say("Could not save: " + err.message, "bad"); save.disabled = false; }
       });
@@ -693,21 +734,53 @@
         h("small", null, h("a", { href: "mailto:" + r.email + "?subject=" + encodeURIComponent("Re: your message") }, r.email)),
         h("p", { class: "msgtext" }, r.message)),
       h("div", { class: "acts" },
-        h("button", { class: "btn ghost sm", type: "button", onclick: async () => { try { await api("/rest/v1/messages?id=eq." + r.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ read: !r.read }) }); show("messages"); } catch (e) { say(e.message, "bad"); } } }, r.read ? "Mark unread" : "Mark read"),
-        h("button", { class: "btn danger sm", type: "button", onclick: async () => { if (!confirm("Delete this message?")) return; try { await api("/rest/v1/messages?id=eq." + r.id, { method: "DELETE", headers: { Prefer: "return=minimal" } }); show("messages"); } catch (e) { say(e.message, "bad"); } } }, "Delete")))));
+        h("button", { class: "btn ghost sm", type: "button", onclick: async () => { try { await api("/rest/v1/messages?id=eq." + r.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ read: !r.read }) }); record(r.read ? "Marked message unread" : "Marked message read", [{ m: "PATCH", p: "/rest/v1/messages?id=eq." + r.id, b: { read: r.read } }]); show("messages"); } catch (e) { say(e.message, "bad"); } } }, r.read ? "Mark unread" : "Mark read"),
+        h("button", { class: "btn danger sm", type: "button", onclick: async () => { if (!confirm("Delete this message? (Undo can bring it back.)")) return; try { await api("/rest/v1/messages?id=eq." + r.id, { method: "DELETE", headers: { Prefer: "return=minimal" } }); record("Deleted message from " + r.name, [{ m: "POST", p: "/rest/v1/messages", b: r }]); show("messages"); } catch (e) { say(e.message, "bad"); } } }, "Delete")))));
     refreshBadge();
   }
 
   // ---------- backup: everything as one JSON file ----------
+  const BACKUP_TABLES = ["site_content", "projects", "skills", "events", "messages"];
+  function download(obj, name) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+    const link = h("a", { href: url, download: name });
+    document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  }
+  async function snapshot() {
+    const out = { exported_at: new Date().toISOString() };
+    for (const t of BACKUP_TABLES) out[t] = await api("/rest/v1/" + t + "?select=*");
+    return out;
+  }
   async function backup() {
+    try { download(await snapshot(), "portfolio-backup-" + new Date().toISOString().slice(0, 10) + ".json"); say("Backup downloaded.", "good"); }
+    catch (e) { say("Backup failed: " + e.message, "bad"); }
+  }
+
+  // ---------- restore: put a backup file back ----------
+  // Makes projects, skills, hackathons and profile text match the file (rows added after the backup are removed).
+  // Messages are only added back, never removed. A backup of the current state is downloaded first.
+  async function restore(file) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (e) { say("That is not a valid backup file.", "bad"); return; }
+    if (!data || !data.exported_at || !BACKUP_TABLES.every((t) => Array.isArray(data[t]))) { say("That file is not a portfolio backup.", "bad"); return; }
+    const when = new Date(data.exported_at).toLocaleString();
+    if (!confirm("Restore the backup from " + when + "?\n\n" + data.projects.length + " projects, " + data.skills.length + " skills, " + data.events.length + " hackathons/certificates, " + data.site_content.length + " text values.\n\nChanges made after that backup will be replaced. A backup of the current state is downloaded first, so nothing is lost.")) return;
+    const btn = $("restore"); btn.disabled = true;
     try {
-      const out = { exported_at: new Date().toISOString() };
-      for (const t of ["site_content", "projects", "skills", "events", "messages"]) out[t] = await api("/rest/v1/" + t + "?select=*");
-      const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
-      const link = h("a", { href: url, download: "portfolio-backup-" + new Date().toISOString().slice(0, 10) + ".json" });
-      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
-      say("Backup downloaded.", "good");
-    } catch (e) { say("Backup failed: " + e.message, "bad"); }
+      say("Saving a backup of the current state first...");
+      download(await snapshot(), "portfolio-before-restore-" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".json");
+      for (const t of BACKUP_TABLES) {
+        const pk = t === "site_content" ? "key" : "id", rows = data[t];
+        say("Restoring " + t.replace("_", " ") + "...");
+        if (rows.length) await api("/rest/v1/" + t + "?on_conflict=" + pk, { method: "POST", headers: { Prefer: UPSERT }, body: JSON.stringify(rows) });
+        if (t === "messages") continue;
+        const keep = rows.map((r) => '"' + String(r[pk]).replace(/"/g, "") + '"').join(",");
+        await api("/rest/v1/" + t + "?" + pk + "=" + (rows.length ? "not.in.(" + encodeURIComponent(keep) + ")" : "not.is.null"), { method: "DELETE", headers: { Prefer: MIN } });
+      }
+      undoStack = []; syncUndo();
+      say("Backup restored. The site shows it on the next page load.", "good"); show(currentTab);
+    } catch (e) { say("Restore failed part way: " + e.message + ". The backup of your previous state was downloaded, you can restore that file.", "bad"); }
+    btn.disabled = false;
   }
 
   // ---------- resume builder ----------
@@ -748,6 +821,7 @@
   async function resumeTab(panel) {
     const rows = await api("/rest/v1/site_content?select=value&key=eq.resume_json");
     let data = null;
+    let savedResume = rows[0] ? rows[0].value : null;
     try { data = rows[0] && JSON.parse(rows[0].value); } catch (e) {}
     const fromSite = !data;
     if (!data) data = await resumeFromSite();
@@ -804,7 +878,12 @@
         }).filter((o) => Object.values(o).some(Boolean));
       }
       try {
-        await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ key: "resume_json", value: JSON.stringify(out), updated_at: new Date().toISOString() }]) });
+        const json = JSON.stringify(out);
+        await api("/rest/v1/site_content?on_conflict=key", { method: "POST", headers: { Prefer: UPSERT }, body: JSON.stringify([{ key: "resume_json", value: json, updated_at: new Date().toISOString() }]) });
+        record("Saved resume", [savedResume != null
+          ? { m: "POST", p: "/rest/v1/site_content?on_conflict=key", h: UPSERT, b: [{ key: "resume_json", value: savedResume, updated_at: new Date().toISOString() }] }
+          : { m: "DELETE", p: "/rest/v1/site_content?key=eq.resume_json" }]);
+        savedResume = json;
         setDirty(false); say("Resume saved. Open the resume page to see it.", "good");
       } catch (err) { say("Could not save: " + err.message, "bad"); }
       save.disabled = false;
@@ -815,6 +894,7 @@
   // ---------- tabs ----------
   async function show(tab) {
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    currentTab = tab;
     const panel = $("panel"); panel.replaceChildren(); setDirty(false);
     try { if (tab === "profile") await profileTab(panel); else if (tab === "messages") await messagesTab(panel); else if (tab === "resume") await resumeTab(panel); else await listTab(panel, tab); }
     catch (e) { say("Could not load: " + e.message, "bad"); }
@@ -858,6 +938,13 @@
   ["click", "keydown", "input"].forEach((ev) => document.addEventListener(ev, bump)); bump();
   $("tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) { if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return; say(""); show(b.dataset.tab); } });
   $("backup").addEventListener("click", backup);
+  const restorePick = h("input", { type: "file", accept: "application/json,.json", hidden: "" });
+  document.body.append(restorePick);
+  $("restore").addEventListener("click", () => restorePick.click());
+  restorePick.addEventListener("change", () => { const f = restorePick.files[0]; restorePick.value = ""; if (f) restore(f); });
+  $("undo").addEventListener("click", undo);
+  $("logout").addEventListener("click", () => sessionStorage.removeItem("sb-undo"), true);
+  syncUndo();
   document.addEventListener("input", markDirtyIfPanel, true); document.addEventListener("change", markDirtyIfPanel, true);
   function markDirtyIfPanel(e) { if (e.target.closest && e.target.closest("#panel form")) markDirty(); }
 

@@ -184,3 +184,7 @@ small.hint{display:block;margin:.3rem 0 0}
 .media-row.with-circle{grid-template-columns:300px 300px}
 .media-row.with-circle .media-prev,.media-row.with-circle .media-circle-wrap{width:300px;height:400px}
 @media(max-width:700px){.media-row.with-circle{grid-template-columns:1fr}.media-row.with-circle .media-prev,.media-row.with-circle .media-circle-wrap{width:100%;max-width:300px}}
+
+#undo:disabled{opacity:.35;cursor:not-allowed}
+.bar{display:flex;align-items:center;gap:.6rem;margin:1.1rem 0 .4rem}.bar .btn{margin:0}.bar .spacer{margin-left:auto}
+/* restore button */
