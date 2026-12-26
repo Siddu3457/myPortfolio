@@ -10,7 +10,7 @@
 
   // 1. Hero name: split into letters that rise one by one (text stays readable to screen readers)
   const name = $(".name");
-  if (name && !name.querySelector(".ch")) {
+  if (name && !name.querySelector(".ch")) { // normally already split in the HTML, so there is no flash on reload
     const text = name.textContent;
     name.setAttribute("aria-label", text);
     name.textContent = "";

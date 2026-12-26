@@ -22,8 +22,9 @@
 .hero { --py: 0; }
 
 /* hero: name letters rise one by one */
-.name .ch { display: inline-block; opacity: 0; transform: translateY(.6em) rotate(6deg); animation: chIn .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(.35s + var(--i) * .07s); }
+.name .ch { display: inline-block; opacity: 0; animation-fill-mode: both; transform: translateY(.6em) rotate(6deg); animation: chIn .7s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(.35s + var(--i) * .07s); }
 .name .ch.dot { color: var(--accent); }
+.name .ch:not(.dot) { color: inherit; }
 @keyframes chIn { to { opacity: 1; transform: none; } }
 /* the name itself no longer needs its own fade, the letters do the work */
 .name.split { animation: none; }
@@ -31,7 +32,9 @@
 @keyframes dotBounce { 0%,100% { translate: 0 0; } 45% { translate: 0 -.12em; } 60% { translate: 0 0; } }
 
 /* hero: light sweep across the highlighted tagline and the lime buttons */
-.tagline em, .btn-lime { position: relative; overflow: hidden; isolation: isolate; }
+/* clip-path (not overflow:hidden) so the highlight keeps its text baseline and lines up with "Code that solves" */
+.tagline em { position: relative; isolation: isolate; clip-path: inset(0 round 8px); vertical-align: baseline; }
+.btn-lime { position: relative; overflow: hidden; isolation: isolate; }
 .tagline em::after, .btn-lime::after {
   content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1;
   background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
