@@ -85,7 +85,7 @@ function addRepoCard(list, repo) {
   link.href = repo.html_url;
   link.target = "_blank";
   link.rel = "noopener";
-  link.textContent = (repo.owner && repo.owner.login !== GITHUB_USER ? repo.full_name : repo.name) + " \u2197";
+  link.textContent = repo.name + " \u2197";
   const lang = document.createElement("small");
   lang.textContent = repo.language || "";
   const updated = document.createElement("small");

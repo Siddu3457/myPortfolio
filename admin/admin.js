@@ -344,7 +344,7 @@
           if (!cb.checked) rest.push(key);
           box.value = rest.join(", "); markDirty();
         });
-        const tile = h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, own ? name : r.full_name), own ? "" : h("small", null, r.added ? "added" : "contributed"));
+        const tile = h("label", { class: "repo-item" }, cb, h("span", { class: "tick" }), h("span", { class: "rn" }, name));
         if (r.added && !own) {
           const x = h("button", { class: "repo-x", type: "button", title: "Remove from list", onclick: (e) => {
             e.preventDefault(); extraBox.value = split(extraBox.value).filter((n) => lc(n) !== lc(r.full_name)).join(", ");
