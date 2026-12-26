@@ -605,16 +605,20 @@
           const tags = [...new Set([...(repo.topics || []), ...Object.keys(langs).slice(0, 4)].map((t) => t.toLowerCase()))].slice(0, 8);
           const ai = /\b(ai|ml|machine-learning|deep-learning|llm|nlp|gpt|neural)\b/i.test((repo.topics || []).join(" ") + " " + (repo.description || ""));
           const home = repo.homepage && /^https?:\/\//i.test(repo.homepage) ? repo.homepage : "";
-          // Picture: first real screenshot in the README, otherwise GitHub's generated repo card.
+          // Picture: a screenshot of the live website (homepage link, or GitHub Pages), else the README image, else GitHub's repo card.
+          const site = home || (repo.has_pages ? "https://" + m[1].toLowerCase() + ".github.io/" + (m[2].toLowerCase() === m[1].toLowerCase() + ".github.io" ? "" : m[2] + "/") : "");
           let img = "";
-          const im = readme.match(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/) || readme.match(/<img[^>]+src=["']([^"']+)["']/i);
-          if (im && !/(shields\.io|badge|github\.com\/[^/]+\/[^/]+\/(actions|workflows)|\.svg(\?|$))/i.test(im[1])) {
-            const u = im[1].trim();
-            img = /^https?:\/\//i.test(u) ? u : "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + (repo.default_branch || "main") + "/" + u.replace(/^\.?\//, "");
+          if (site) img = "https://image.thum.io/get/width/1200/crop/750/noanimate/" + site;
+          else {
+            const im = readme.match(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/) || readme.match(/<img[^>]+src=["']([^"']+)["']/i);
+            if (im && !/(shields\.io|badge|github\.com\/[^/]+\/[^/]+\/(actions|workflows)|\.svg(\?|$))/i.test(im[1])) {
+              const u = im[1].trim();
+              img = /^https?:\/\//i.test(u) ? u : "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + (repo.default_branch || "main") + "/" + u.replace(/^\.?\//, "");
+            }
           }
           if (!img) img = "https://opengraph.githubassets.com/1/" + m[1] + "/" + m[2];
           const top = Math.max(0, ...rows.map((x) => x.sort_order || 0));
-          edit({ ...cfg.blank, title: pretty(repo.name), description: desc, image_url: img, tags, category: ai ? "ai" : "web", github_url: repo.html_url, live_url: home, sort_order: top + 10 }, null);
+          edit({ ...cfg.blank, title: pretty(repo.name), description: desc, image_url: img, tags, category: ai ? "ai" : "web", github_url: repo.html_url, live_url: site, sort_order: top + 10 }, null);
           markDirty();
           say("Filled in from GitHub. Check it, add a picture if you like, then press Save.", "good");
         } catch (e) { status.textContent = "Could not fetch: " + e.message + ". You can try again or skip."; }
