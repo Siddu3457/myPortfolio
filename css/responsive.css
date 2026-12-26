@@ -46,3 +46,9 @@ html,body{overflow-x:clip}
   .project-links{gap:.4rem}
   .project-links a{padding:.45rem .85rem}
 }
+/* keep each link name and its arrow on one line */
+.hero-links a, .socials a { white-space: nowrap; }
+.hero-links, .socials { flex-wrap: wrap; }
+@media (max-width:480px){
+  .hero-links, .socials { gap: .6rem 1.1rem; }
+}
