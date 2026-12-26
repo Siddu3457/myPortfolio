@@ -138,3 +138,10 @@ small.hint{display:block;margin:.3rem 0 0}
 .repo-item .rn{flex:1;min-width:0}
 .clean #panel form button[type=submit]{opacity:.35;pointer-events:none;filter:grayscale(.7);cursor:not-allowed}
 #save-top:disabled{opacity:.35;cursor:not-allowed;filter:grayscale(.7)}
+
+.repo-box{scrollbar-width:thin;scrollbar-color:rgba(198,245,107,.45) transparent;color-scheme:dark}
+.repo-box::-webkit-scrollbar{width:8px}
+.repo-box::-webkit-scrollbar-track{background:transparent}
+.repo-box::-webkit-scrollbar-thumb{background:rgba(198,245,107,.35);border-radius:8px}
+.repo-box::-webkit-scrollbar-thumb:hover{background:rgba(198,245,107,.6)}
+.repo-box{padding-right:.5rem}
