@@ -53,16 +53,17 @@ html,body{overflow-x:clip}
   .hero-links, .socials { gap: .6rem 1.1rem; }
 }
 
-/* ---------- Mobile hero: stack, no giant empty space ---------- */
-/* Phones can report a wide layout width (desktop-site mode, folds), so stack up to 1020px, same as the menu. */
+/* ---------- Hero height on tall, wide screens ---------- */
+/* Desktop-site view on a phone is wide AND very tall, so a full-screen hero leaves huge empty gaps.
+   Keep the laptop layout (card left, photo right) but let the hero be only as tall as its content. */
 @media (max-width: 1020px) {
-  .hero { min-height: 0; padding: 6.5rem var(--pad) 0; justify-content: flex-start; }
-  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .hero-copy { width: 100%; }
-  .hero .photo-frame, .hero .photo-frame.has-photo { width: min(78%, 380px); justify-self: center; align-self: center; margin-top: 1rem; }
-  .route { margin-top: 2rem; }
+  .hero { min-height: 0; padding-top: 6.5rem; padding-bottom: 0; }
+  .hero-inner { align-items: end; }
+  .hero-copy { align-self: center; }
 }
-@media (max-width: 480px) {
-  .hero { padding-top: 6rem; }
-  .hero .photo-frame, .hero .photo-frame.has-photo { width: min(86%, 340px); }
+/* stacked layout only on real phone widths */
+@media (max-width: 820px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; }
+  .hero .photo-frame, .hero .photo-frame.has-photo { width: min(86%, 340px); justify-self: center; margin-top: 1rem; }
+  .route { margin-top: 2rem; }
 }
