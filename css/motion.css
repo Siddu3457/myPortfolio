@@ -153,3 +153,9 @@
   .name .ch { animation-duration: .5s; }
   .scroll-cue { display: none; }
 }
+
+/* stacked (mobile) hero: no parallax, so the card never slides down over the photo */
+@media (max-width: 1020px) {
+  .hero-copy { translate: none; }
+  .hero .photo-frame, .hero .photo-frame.has-photo { margin-top: 2rem; }
+}

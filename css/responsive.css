@@ -52,3 +52,17 @@ html,body{overflow-x:clip}
 @media (max-width:480px){
   .hero-links, .socials { gap: .6rem 1.1rem; }
 }
+
+/* ---------- Mobile hero: stack, no giant empty space ---------- */
+/* Phones can report a wide layout width (desktop-site mode, folds), so stack up to 1020px, same as the menu. */
+@media (max-width: 1020px) {
+  .hero { min-height: 0; padding: 6.5rem var(--pad) 0; justify-content: flex-start; }
+  .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .hero-copy { width: 100%; }
+  .hero .photo-frame, .hero .photo-frame.has-photo { width: min(78%, 380px); justify-self: center; align-self: center; margin-top: 1rem; }
+  .route { margin-top: 2rem; }
+}
+@media (max-width: 480px) {
+  .hero { padding-top: 6rem; }
+  .hero .photo-frame, .hero .photo-frame.has-photo { width: min(86%, 340px); }
+}
